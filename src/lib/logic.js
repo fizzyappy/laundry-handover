@@ -105,11 +105,11 @@ export function matchCustomer(c, q) {
   return c.name.toLowerCase().includes(s) || String(c.room ?? '').toLowerCase().includes(s)
 }
 
-// Matches an order by exact tag number, exact order number, or customer name.
+// Matches an order by exact order number or customer name.
 export function matchOrder(o, q) {
   const s = String(q ?? '').trim().toLowerCase().replace(/^#/, '')
   if (!s) return true
-  if (/^\d+$/.test(s)) return String(o.tag) === s || String(o.order_no) === s
+  if (/^\d+$/.test(s)) return String(o.order_no) === s
   return (o.customer?.name ?? '').toLowerCase().includes(s)
 }
 

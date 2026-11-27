@@ -46,6 +46,7 @@ export default function NewOrder() {
   const { shop } = useSession()
   const nav = useNavigate()
 
+  // The database still keeps a shelf slot per open order; it is picked automatically and never shown.
   const [tag, setTag] = useState(1)
   const [customers, setCustomers] = useState([])
   const [customer, setCustomer] = useState(null)
@@ -113,7 +114,15 @@ export default function NewOrder() {
         if (damaged[k] > 0 && qty[k] > 0) photos.push({ url: await uploadPhoto(shop.id, closeUps[k].blob), kind: 'damage', item_kind: k })
       }
       const expected = chip === 'custom' ? customDate : expectedFromChip(chip)
-      const order = await createOrder({ customerId: customer.id, tag, expected, items, photos })
+      let order
+      try {
+        order = await createOrder({ customerId: customer.id, tag, expected, items, photos })
+      } catch (e) {
+        if (!String(e?.message).includes('orders_open_tag_unique')) throw e
+        const free = nextFreeTag(await openTags()) // another phone took that slot a moment ago
+        setTag(free)
+        order = await createOrder({ customerId: customer.id, tag: free, expected, items, photos })
+      }
       const url = receiptUrl(publicOrigin(), order.receipt_code)
       const when = expected ? new Date(expected + 'T12:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : null
       const text = receiptMessage({ shop: shop.name, firstName: firstName(customer.name), orderNo: order.order_no, count, url, expected: when })
@@ -132,7 +141,11 @@ export default function NewOrder() {
           <div className="w-24 h-24 rounded-full bg-[var(--color-good)] text-white flex items-center justify-center shadow-lg"><Icon.check width="44" height="44" /></div>
           <h1 className="text-2xl font-extrabold mt-5">{t.sent}</h1>
           <p className="text-[var(--color-ink-2)] mt-2 max-w-xs">{t.sentHint}</p>
-          <div className="glass rounded-[22px] px-5 py-3 mt-5 flex items-center gap-2 text-sm text-[var(--color-ink-2)]"><Icon.lock /> {t.tag} {sent.order.tag} · {t.orderNo} #{sent.order.order_no} · {count} {t.items}</div>
+          <div className="glass rounded-[26px] px-6 py-4 mt-5 w-full max-w-sm">
+            <div className="text-sm font-semibold text-[var(--color-ink-2)]">{t.writeOnBundle}</div>
+            <div className="big-num mt-1">#{sent.order.order_no}</div>
+            <div className="text-sm text-[var(--color-ink-3)] mt-1 flex items-center justify-center gap-1.5"><Icon.lock /> {count} {t.items}</div>
+          </div>
           <div className="w-full max-w-sm mt-6"><MessagePreview text={sent.text} demo={sent.demo} /></div>
           <a href={sent.wa} target="_blank" rel="noopener" className="btn btn-primary w-full max-w-sm mt-5 text-[17px] min-h-[56px]" style={{ background: '#25d366', boxShadow: '0 8px 22px rgba(37,211,102,.35)' }}>
             <Icon.whatsapp /> {t.openWhatsApp}
@@ -149,15 +162,6 @@ export default function NewOrder() {
     <Screen nav={false}>
       <TopBar title={t.newOrder} />
       <div className="px-4 space-y-4 pb-36">
-        {/* Tag */}
-        <section className="glass rounded-[26px] p-4 flex items-center justify-between">
-          <div>
-            <div className="text-sm font-semibold text-[var(--color-ink-2)]">{t.tag}</div>
-            <div className="big-num">#{tag}</div>
-          </div>
-          <Stepper value={tag} onChange={setTag} min={1} max={9999} label={t.tag} size="lg" hideValue />
-        </section>
-
         {/* Customer */}
         <section className="glass rounded-[26px] p-4">
           <div className="text-sm font-semibold text-[var(--color-ink-2)] mb-2">{t.customer}</div>

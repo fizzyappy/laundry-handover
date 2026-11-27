@@ -112,13 +112,13 @@ export function OrderCard({ order, onClick, selected }) {
         </span>
       )}
       <div className="w-14 h-14 shrink-0 rounded-2xl bg-[var(--color-sky-50)] border border-white flex flex-col items-center justify-center">
-        <span className="text-[10px] font-semibold text-[var(--color-ink-3)] uppercase">{t.tagShort}</span>
-        <span className="text-xl font-extrabold leading-none">{order.tag}</span>
+        <span className="text-[10px] font-semibold text-[var(--color-ink-3)] uppercase">{t.orderNo}</span>
+        <span className="text-lg font-extrabold leading-none">{order.order_no}</span>
       </div>
       <div className="min-w-0 flex-1">
         <div className="font-semibold truncate">{order.customer?.name}</div>
         <div className="text-sm text-[var(--color-ink-3)] truncate">
-          #{order.order_no} · {count} {count === 1 ? t.item : t.items}
+          {count} {count === 1 ? t.item : t.items}
           {order.customer?.room ? ` · ${order.customer.room}` : ''} · {t.daysAgo(daysSince(order.created_at))}
         </div>
         <div className="mt-1 flex flex-wrap gap-1.5">

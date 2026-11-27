@@ -32,7 +32,7 @@ export default function OrderDetail() {
   const load = useCallback(() => getOrder(id).then((x) => { setO(x); setReturned(totalItems(x.items)) }).catch(setError), [id])
   useEffect(() => { load() }, [load])
 
-  if (!o) return <Screen><TopBar title={t.tag} />{error ? <div className="px-4"><ErrorNote error={error} /></div> : <Loading />}</Screen>
+  if (!o) return <Screen><TopBar title={t.orderNo} />{error ? <div className="px-4"><ErrorNote error={error} /></div> : <Loading />}</Screen>
 
   const count = totalItems(o.items)
   const photos = o.photos.filter((p) => p.kind === 'bundle')
@@ -62,7 +62,7 @@ export default function OrderDetail() {
 
   return (
     <Screen nav={false}>
-      <TopBar title={`${t.tag} #${o.tag}`} right={<StatusPill status={o.status} />} />
+      <TopBar title={`${t.orderNo} #${o.order_no}`} right={<StatusPill status={o.status} />} />
       <div className={`px-4 space-y-3 ${o.status === 'ready' ? 'pb-96' : 'pb-44'}`}>
         {/* Photos */}
         <div className="glass rounded-[26px] p-2">
@@ -82,7 +82,6 @@ export default function OrderDetail() {
 
         {/* Badges */}
         <div className="flex flex-wrap gap-2">
-          <span className="glass rounded-full px-3 py-1.5 text-[13px] font-bold">{t.orderNo} #{o.order_no}</span>
           <span className="glass rounded-full px-3 py-1.5 text-[13px] font-semibold text-[var(--color-ink-2)] flex items-center gap-1.5"><Icon.lock /> {t.locked}</span>
           {o.mismatch && <span className="rounded-full px-3 py-1.5 text-[13px] font-bold bg-red-50 text-[var(--color-bad)]">{t.mismatch}: {o.returned_count}/{count}</span>}
         </div>
@@ -261,7 +260,7 @@ export default function OrderDetail() {
         <div className="fixed inset-0 z-30 bg-[#0f1d2b]/40 flex items-end" role="dialog" aria-modal="true" aria-label={t.pickup} onClick={() => setHanding(false)}>
           <div className="sheet-bg w-full max-w-[480px] mx-auto rounded-t-[30px] p-5 pb-[max(20px,env(safe-area-inset-bottom))] min-h-0" onClick={(e) => e.stopPropagation()}>
             <div className="w-10 h-1.5 rounded-full bg-[#c8d7e3] mx-auto mb-4" />
-            <h2 className="text-xl font-extrabold">{t.pickup} · #{o.tag}</h2>
+            <h2 className="text-xl font-extrabold">{t.pickup} · #{o.order_no}</h2>
             <img src={photos[0]?.url} alt={t.bundlePhoto} className="w-full h-40 object-cover rounded-[20px] mt-3" />
             <div className="glass rounded-[22px] p-4 mt-3 flex items-center justify-between">
               <span className="text-[var(--color-ink-2)] font-semibold">{t.intakeCount}</span>

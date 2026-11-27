@@ -147,7 +147,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   const send = page.getByRole('button', { name: /Save & send receipt/ })
   check(await send.isDisabled(), 'Send button is off until customer, item and photo are added')
   check(await page.getByText('Needs: customer, at least 1 item, bundle photo').isVisible(), 'Tells the launderer what is missing')
-  check((await page.locator('.big-num').first().textContent()) === '#1', 'Tag is pre-filled with the lowest free number (#1)')
+  check(await page.getByText('Tag', { exact: true }).count() === 0, 'No tag to pick: the order number is given automatically')
   await page.getByRole('button', { name: '+ Add new customer' }).click()
   check(await page.getByPlaceholder('Name *').isVisible() && await page.getByPlaceholder('Phone number *').isVisible() && await page.getByPlaceholder('Room (optional)').isVisible(), 'Required fields have a star, room says optional')
   await page.getByPlaceholder('Name').fill('Meera Iyer')
@@ -200,6 +200,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   check(sms1 === 'sms:+919876543210?body=' + href1.split('text=')[1], 'SMS option sends the same receipt text to the same number', sms1.slice(0, 40))
   await page.getByRole('button', { name: 'Copy receipt link' }).click()
   check(await page.getByRole('button', { name: /Copied/ }).isVisible(), 'Copy link confirms it was copied')
+  check(await page.getByText('Write this number on the bundle').isVisible() && await page.getByText('#1005', { exact: true }).isVisible(), 'After saving, the launderer is told which number to write on the bundle')
   const receiptLink = href1.match(/(http\S+\/r\/\S+)$/)[1]
   await shot('03-sent')
 
@@ -229,7 +230,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   await page.getByRole('button', { name: 'Done' }).click()
   await page.getByText('Locked record').waitFor()
   check(await page.getByText('Shirt × 3').isVisible() && await page.getByText('1 damaged').isVisible(), 'Order shows items and damage')
-  check(await page.getByText('Order #1005').isVisible(), 'Launderer sees the order number next to the tag')
+  check(await page.getByRole('heading', { name: 'Order #1005' }).isVisible() || await page.getByText('Order #1005').first().isVisible(), 'Order screen is titled by its order number')
+  check(!/\bTag\b/.test(await page.locator('body').innerText()), 'Launderer screens no longer show a tag')
   check(await page.getByText('Customer reported a problem').isVisible(), 'Launderer sees the open problem on the order')
   await page.getByRole('button', { name: 'Mark ready' }).click()
   const wa2 = page.getByRole('link', { name: /Send ready message/ })
@@ -282,11 +284,11 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
   // 6. Search by tag
   await page.goto(base + '/search')
-  await page.getByRole('searchbox').fill('#13')
+  await page.getByRole('searchbox').fill('#1003')
   await page.getByText('Rohan Gupta').waitFor()
-  check((await page.locator('main, body').getByRole('button').filter({ hasText: /Tag/ }).count()) === 1, 'Search by tag finds exactly that order')
+  check((await page.getByRole('button').filter({ hasText: /Rohan Gupta/ }).count()) === 1, 'Search by order number finds exactly that order')
   await page.getByRole('searchbox').fill('999')
-  check(await page.getByText('No order with that tag, number or name.').isVisible(), 'Unknown tag says nothing was found')
+  check(await page.getByText('No order with that number or name.').isVisible(), 'Unknown number says nothing was found')
 
   // 7. Pickup problem -> launderer answers -> customer sees it resolved
   await rp.reload()

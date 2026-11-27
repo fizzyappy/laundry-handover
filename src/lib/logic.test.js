@@ -81,12 +81,12 @@ describe('search', () => {
   it('finds customer by last phone digits', () => expect(L.matchCustomer(c, '0002')).toBe(true))
   it('finds customer by room', () => expect(L.matchCustomer(c, 'b-204')).toBe(true))
   it('finds customer by name', () => expect(L.matchCustomer(c, 'pri')).toBe(true))
-  it('finds order by exact tag only', () => {
-    expect(L.matchOrder({ tag: 47 }, '47')).toBe(true)
-    expect(L.matchOrder({ tag: 147 }, '47')).toBe(false)
-    expect(L.matchOrder({ tag: 47 }, '#47')).toBe(true)
+  it('finds order by exact order number only', () => {
+    expect(L.matchOrder({ order_no: 1042 }, '1042')).toBe(true)
+    expect(L.matchOrder({ order_no: 1042 }, '#1042')).toBe(true)
+    expect(L.matchOrder({ order_no: 11042 }, '1042')).toBe(false)
   })
-  it('finds order by order number', () => expect(L.matchOrder({ tag: 2, order_no: 1042 }, '#1042')).toBe(true))
+  it('the hidden shelf slot is not searchable', () => expect(L.matchOrder({ tag: 2, order_no: 1042 }, '2')).toBe(false))
 })
 
 describe('problems to resolve', () => {

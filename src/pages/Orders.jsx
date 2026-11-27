@@ -116,7 +116,7 @@ export default function Orders() {
                   <a key={o.id} href={waLink(o.customer.phone, text)} target="_blank" rel="noopener"
                     onClick={() => setDone((d) => new Set(d).add(o.id))}
                     className={`glass rounded-[20px] p-3 flex items-center gap-3 ${sent ? 'opacity-60' : ''}`}>
-                    <span className="w-12 h-12 rounded-2xl bg-[var(--color-sky-50)] flex items-center justify-center font-extrabold">#{o.tag}</span>
+                    <span className="w-12 h-12 rounded-2xl bg-[var(--color-sky-50)] flex items-center justify-center font-extrabold text-sm">#{o.order_no}</span>
                     <span className="flex-1 min-w-0">
                       <span className="block font-semibold truncate">{o.customer.name}</span>
                       <span className="block text-sm text-[var(--color-ink-3)]">{totalItems(o.items)} {t.items}{DEMO_PHONES.has(o.customer.phone) ? ' · demo' : ''}</span>
