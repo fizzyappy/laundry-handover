@@ -1,0 +1,157 @@
+import { NavLink, useNavigate } from 'react-router-dom'
+import { useLang } from '../lib/i18n.jsx'
+import { totalItems, daysSince, isOverdue } from '../lib/logic.js'
+
+const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }
+export const Icon = {
+  home: (p) => <svg viewBox="0 0 24 24" width="24" height="24" {...S} {...p}><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>,
+  list: (p) => <svg viewBox="0 0 24 24" width="24" height="24" {...S} {...p}><rect x="4" y="3" width="16" height="18" rx="3" /><path d="M8 8h8M8 12h8M8 16h5" /></svg>,
+  plus: (p) => <svg viewBox="0 0 24 24" width="26" height="26" {...S} strokeWidth="2.4" {...p}><path d="M12 5v14M5 12h14" /></svg>,
+  search: (p) => <svg viewBox="0 0 24 24" width="24" height="24" {...S} {...p}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>,
+  shop: (p) => <svg viewBox="0 0 24 24" width="24" height="24" {...S} {...p}><path d="M4 9l1.5-5h13L20 9M4 9h16v11H4zM9 20v-6h6v6" /></svg>,
+  back: (p) => <svg viewBox="0 0 24 24" width="22" height="22" {...S} {...p}><path d="M15 5l-7 7 7 7" /></svg>,
+  camera: (p) => <svg viewBox="0 0 24 24" width="26" height="26" {...S} {...p}><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13" r="4" /></svg>,
+  check: (p) => <svg viewBox="0 0 24 24" width="22" height="22" {...S} strokeWidth="2.4" {...p}><path d="M5 12l5 5L20 7" /></svg>,
+  alert: (p) => <svg viewBox="0 0 24 24" width="20" height="20" {...S} {...p}><path d="M12 3l10 18H2z" /><path d="M12 10v5M12 18v.5" /></svg>,
+  lock: (p) => <svg viewBox="0 0 24 24" width="16" height="16" {...S} {...p}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>,
+  whatsapp: (p) => <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" {...p}><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z" /></svg>,
+  logout: (p) => <svg viewBox="0 0 24 24" width="22" height="22" {...S} {...p}><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" /></svg>,
+  note: (p) => <svg viewBox="0 0 24 24" width="18" height="18" {...S} {...p}><path d="M5 4h14v12l-4 4H5z" /><path d="M15 20v-4h4" /></svg>,
+}
+
+export const ITEM_EMOJI = { shirt: '👕', pant: '👖', saree: '🥻', bedsheet: '🛏️', other: '🧺' }
+export const ITEM_TINT = { shirt: '#e4f3fd', pant: '#e9ecfb', saree: '#fde9f2', bedsheet: '#e6f6ec', other: '#fdf3e2' }
+
+export function LangToggle() {
+  const { lang, setLang } = useLang()
+  return (
+    <div role="group" aria-label="Language" className="glass flex rounded-full p-1 text-sm font-semibold">
+      {[['hi', 'हिं'], ['en', 'EN']].map(([code, label]) => (
+        <button
+          key={code}
+          type="button"
+          onClick={() => setLang(code)}
+          aria-pressed={lang === code}
+          className={`min-w-[44px] h-9 rounded-full px-3 ${lang === code ? 'accent-grad text-white shadow' : 'text-[var(--color-ink-2)]'}`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function TopBar({ title, back = true, right }) {
+  const nav = useNavigate()
+  const { t } = useLang()
+  return (
+    <header className="flex items-center justify-between gap-3 px-4 pt-[max(16px,env(safe-area-inset-top))] pb-3">
+      {back ? (
+        <button type="button" className="icon-btn" onClick={() => nav(-1)} aria-label={t.back}>
+          <Icon.back />
+        </button>
+      ) : <span className="w-11" />}
+      <h1 className="text-[19px] font-bold text-center flex-1 truncate">{title}</h1>
+      {right ?? <span className="w-11" />}
+    </header>
+  )
+}
+
+export function Screen({ children, nav = true }) {
+  return (
+    <div className="app-bg">
+      <div className={`mx-auto max-w-[480px] ${nav ? 'pb-32' : 'pb-10'}`}>{children}</div>
+      {nav && <BottomNav />}
+    </div>
+  )
+}
+
+export function BottomNav() {
+  const { t } = useLang()
+  const item = (to, label, I) => (
+    <NavLink
+      to={to}
+      end
+      aria-label={label}
+      className={({ isActive }) =>
+        `w-12 h-12 rounded-full flex items-center justify-center ${isActive ? 'bg-white/90 text-[var(--color-ink)] shadow-inner' : 'text-[var(--color-ink-3)]'}`
+      }
+    >
+      <I />
+    </NavLink>
+  )
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-20 flex justify-center pb-[max(14px,env(safe-area-inset-bottom))] pointer-events-none">
+      <div className="glass pointer-events-auto flex items-center gap-2 rounded-full px-3 py-2" style={{ background: 'rgba(225,238,248,.82)' }}>
+        {item('/', t.home, Icon.home)}
+        {item('/orders', t.orders, Icon.list)}
+        <NavLink to="/new" aria-label={t.newOrder} className="accent-grad accent-glow w-16 h-16 -my-3 mx-1 rounded-full flex items-center justify-center text-white border-4 border-white/70">
+          <Icon.plus />
+        </NavLink>
+        {item('/search', t.search, Icon.search)}
+        {item('/shop', t.shop, Icon.shop)}
+      </div>
+    </nav>
+  )
+}
+
+export function StatusPill({ status }) {
+  const { t } = useLang()
+  return <span className={`status-${status} rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap`}>{t[status]}</span>
+}
+
+export function OrderCard({ order, onClick }) {
+  const { t } = useLang()
+  const count = totalItems(order.items ?? [])
+  const overdue = isOverdue(order)
+  return (
+    <button type="button" onClick={onClick} className="glass w-full text-left rounded-[22px] p-4 flex items-center gap-4 active:scale-[0.99] transition">
+      <div className="w-14 h-14 shrink-0 rounded-2xl bg-[var(--color-sky-50)] border border-white flex flex-col items-center justify-center">
+        <span className="text-[10px] font-semibold text-[var(--color-ink-3)] uppercase">{t.tag}</span>
+        <span className="text-xl font-extrabold leading-none">{order.tag}</span>
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="font-semibold truncate">{order.customer?.name}</div>
+        <div className="text-sm text-[var(--color-ink-3)] truncate">
+          {count} {count === 1 ? t.item : t.items}
+          {order.customer?.room ? ` · ${order.customer.room}` : ''} · {t.daysAgo(daysSince(order.created_at))}
+        </div>
+        <div className="mt-1 flex flex-wrap gap-1.5">
+          {order.mismatch && <span className="rounded-full px-2 py-0.5 text-[11px] font-bold bg-red-50 text-[var(--color-bad)]">{t.mismatch}</span>}
+          {overdue && <span className="rounded-full px-2 py-0.5 text-[11px] font-bold bg-amber-50 text-[var(--color-warn)]">{t.overdue}</span>}
+          {order.customer_ack === 'issue' && <span className="rounded-full px-2 py-0.5 text-[11px] font-bold bg-red-50 text-[var(--color-bad)]">{t.ackIssue}</span>}
+        </div>
+      </div>
+      <StatusPill status={order.status} />
+    </button>
+  )
+}
+
+export function Loading() {
+  return (
+    <div className="flex justify-center py-16" role="status" aria-label="Loading">
+      <div className="w-8 h-8 rounded-full border-4 border-sky-200 border-t-[var(--color-accent)] animate-spin" />
+    </div>
+  )
+}
+
+export function ErrorNote({ error }) {
+  const { t } = useLang()
+  if (!error) return null
+  return (
+    <div role="alert" className="rounded-2xl bg-red-50 border border-red-100 text-[var(--color-bad)] px-4 py-3 text-sm font-medium">
+      {friendlyError(error, t)}
+    </div>
+  )
+}
+
+export function friendlyError(error, t) {
+  const msg = String(error?.message ?? error)
+  if (/orders_open_tag_unique/.test(msg)) return `${t.tag}: already used by an open order.`
+  if (/Invalid login credentials/i.test(msg)) return 'Phone number or PIN is wrong.'
+  if (/already registered/i.test(msg)) return 'A shop with this phone number already exists. Sign in instead.'
+  if (/customers_phone_per_shop/.test(msg)) return 'A customer with this phone number already exists.'
+  if (/Anonymous sign-ins are disabled/i.test(msg)) return 'Demo is off: turn on anonymous sign-ins in Supabase.'
+  if (/^[a-z].{3,120}$/.test(msg)) return msg
+  return t.errorGeneric
+}

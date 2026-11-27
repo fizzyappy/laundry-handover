@@ -1,0 +1,188 @@
+import { useCallback, useEffect, useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { useLang } from '../lib/i18n.jsx'
+import { useSession } from '../lib/session.jsx'
+import { addNote, getOrder, handOver, markReady } from '../lib/data.js'
+import { firstName, readyMessage, receiptUrl, totalItems, waLink } from '../lib/logic.js'
+import { ErrorNote, ITEM_EMOJI, ITEM_TINT, Icon, Loading, Screen, StatusPill, TopBar } from '../components/ui.jsx'
+
+const fmt = (iso, lang) =>
+  iso ? new Date(iso).toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : null
+
+export default function OrderDetail() {
+  const { id } = useParams()
+  const { t, lang } = useLang()
+  const { shop } = useSession()
+  const [o, setO] = useState(null)
+  const [error, setError] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [handing, setHanding] = useState(false)
+  const [returned, setReturned] = useState(0)
+  const [note, setNote] = useState('')
+  const [photo, setPhoto] = useState(0)
+
+  const load = useCallback(() => getOrder(id).then((x) => { setO(x); setReturned(totalItems(x.items)) }).catch(setError), [id])
+  useEffect(() => { load() }, [load])
+
+  if (!o) return <Screen><TopBar title={t.tag} />{error ? <div className="px-4"><ErrorNote error={error} /></div> : <Loading />}</Screen>
+
+  const count = totalItems(o.items)
+  const photos = [...o.photos].sort((a, b) => (a.kind === 'bundle' ? -1 : 1) - (b.kind === 'bundle' ? -1 : 1))
+  const readyWa = waLink(o.customer.phone, readyMessage({ shop: shop.name, firstName: firstName(o.customer.name), tag: o.tag, count }))
+  const receiptWa = receiptUrl(window.location.origin, o.receipt_code)
+
+  async function act(fn) {
+    setBusy(true)
+    setError(null)
+    try { await fn(); await load() } catch (e) { setError(e) } finally { setBusy(false) }
+  }
+
+  return (
+    <Screen nav={false}>
+      <TopBar title={`${t.tag} #${o.tag}`} right={<StatusPill status={o.status} />} />
+      <div className="px-4 space-y-3 pb-40">
+        {/* Photos */}
+        <div className="glass rounded-[26px] p-2">
+          <img src={photos[photo]?.url} alt={t.bundlePhoto} className="w-full h-56 object-cover rounded-[20px] bg-white" />
+          {photos.length > 1 && (
+            <div className="flex gap-2 mt-2 px-1">
+              {photos.map((p, i) => (
+                <button key={i} type="button" onClick={() => setPhoto(i)} aria-label={`${p.kind} ${i + 1}`} className={`w-14 h-14 rounded-xl overflow-hidden border-2 ${i === photo ? 'border-[var(--color-accent)]' : 'border-white'}`}>
+                  <img src={p.url} alt="" className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Badges */}
+        <div className="flex flex-wrap gap-2">
+          <span className="glass rounded-full px-3 py-1.5 text-[13px] font-semibold text-[var(--color-ink-2)] flex items-center gap-1.5"><Icon.lock /> {t.locked}</span>
+          {o.mismatch && <span className="rounded-full px-3 py-1.5 text-[13px] font-bold bg-red-50 text-[var(--color-bad)]">{t.mismatch}: {o.returned_count}/{count}</span>}
+        </div>
+
+        {/* Customer */}
+        <div className="glass rounded-[26px] p-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-sm text-[var(--color-ink-3)]">{t.customer}</div>
+            <div className="font-bold text-lg truncate">{o.customer.name}</div>
+            <div className="text-sm text-[var(--color-ink-3)]">{o.customer.room ? `${o.customer.room} · ` : ''}{o.customer.phone}</div>
+          </div>
+          <a className="icon-btn text-[#25d366]" href={waLink(o.customer.phone, '')} target="_blank" rel="noopener" aria-label="WhatsApp"><Icon.whatsapp /></a>
+        </div>
+
+        {/* Items */}
+        <div className="glass rounded-[26px] p-4">
+          <div className="flex items-baseline justify-between mb-2">
+            <span className="font-bold">{t.clothes}</span>
+            <span><span className="text-2xl font-extrabold">{count}</span> <span className="text-sm text-[var(--color-ink-3)]">{t.items}</span></span>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {o.items.map((i) => (
+              <div key={i.kind} className="rounded-2xl bg-white/80 p-3 flex items-center gap-2">
+                <span className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: ITEM_TINT[i.kind] }} aria-hidden="true">{ITEM_EMOJI[i.kind]}</span>
+                <div>
+                  <div className="font-semibold leading-tight">{t[i.kind]} × {i.qty}</div>
+                  {i.damaged > 0 && <div className="text-xs font-bold text-[var(--color-warn)]">{i.damaged} {t.damaged}</div>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Customer acknowledgement */}
+        <div className="glass rounded-[26px] p-4">
+          <div className="text-sm text-[var(--color-ink-3)]">{t.customerSaid}</div>
+          <div className={`font-bold mt-1 ${o.customer_ack === 'ok' ? 'text-[var(--color-good)]' : o.customer_ack === 'issue' ? 'text-[var(--color-bad)]' : 'text-[var(--color-ink-3)]'}`}>
+            {o.customer_ack === 'ok' ? `✓ ${t.ackOk}` : o.customer_ack === 'issue' ? `! ${t.ackIssue}` : t.ackNone}
+          </div>
+          {o.customer_ack_note && <p className="mt-1 text-[var(--color-ink-2)]">“{o.customer_ack_note}”</p>}
+          <button type="button" className="chip mt-3" onClick={() => navigator.clipboard?.writeText(receiptWa)}>{t.copyLink}</button>
+        </div>
+
+        {/* Timeline */}
+        <div className="glass rounded-[26px] p-4">
+          <div className="font-bold mb-3">{t.timeline}</div>
+          <ol className="space-y-3">
+            {[
+              [t.timeReceived, o.created_at],
+              [t.timeReady, o.ready_at],
+              [t.timeCollected, o.collected_at, o.returned_count != null ? `${o.returned_count} ${t.returned}` : null],
+            ].map(([label, at, extra]) => (
+              <li key={label} className="flex items-center gap-3">
+                <span className={`w-3 h-3 rounded-full ${at ? 'accent-grad' : 'bg-[#d5e2ec]'}`} />
+                <span className={`flex-1 font-medium ${at ? '' : 'text-[var(--color-ink-3)]'}`}>{label}</span>
+                <span className="text-sm text-[var(--color-ink-3)]">{fmt(at, lang) ?? '—'}{extra ? ` · ${extra}` : ''}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        {/* Notes */}
+        <div className="glass rounded-[26px] p-4">
+          <div className="font-bold mb-2 flex items-center gap-2"><Icon.note /> {t.notes}</div>
+          {o.notes.sort((a, b) => a.created_at.localeCompare(b.created_at)).map((n) => (
+            <div key={n.id} className="rounded-2xl bg-white/80 p-3 mb-2">
+              <div className="text-xs text-[var(--color-ink-3)]">{fmt(n.created_at, lang)}</div>
+              <div>{n.body}</div>
+            </div>
+          ))}
+          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (note.trim()) act(async () => { await addNote(o.id, note); setNote('') }) }}>
+            <input className="field" placeholder={t.addNote} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
+            <button type="submit" className="btn btn-ghost shrink-0" disabled={!note.trim() || busy}>{t.save}</button>
+          </form>
+        </div>
+
+        <ErrorNote error={error} />
+      </div>
+
+      {/* Actions */}
+      {o.status !== 'collected' && (
+        <div className="fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 bg-gradient-to-t from-[#eef4fa] via-[#eef4fa]/95 to-transparent">
+          <div className="mx-auto max-w-[480px] space-y-2">
+            {o.status === 'received' && (
+              <button type="button" className="btn btn-primary accent-grad accent-glow w-full min-h-[56px] text-[17px]" disabled={busy} onClick={() => act(() => markReady(o.id))}>
+                <Icon.check /> {t.markReady}
+              </button>
+            )}
+            {o.status === 'ready' && (
+              <a href={readyWa} target="_blank" rel="noopener" className="btn btn-primary w-full min-h-[56px] text-[17px]" style={{ background: '#25d366' }}>
+                <Icon.whatsapp /> {t.shareReady}
+              </a>
+            )}
+            <button type="button" className="btn btn-ghost w-full" disabled={busy} onClick={() => setHanding(true)}>{t.pickup}</button>
+          </div>
+        </div>
+      )}
+
+      {/* Hand-over sheet */}
+      {handing && (
+        <div className="fixed inset-0 z-30 bg-[#0f1d2b]/40 flex items-end" role="dialog" aria-modal="true" aria-label={t.pickup} onClick={() => setHanding(false)}>
+          <div className="app-bg w-full max-w-[480px] mx-auto rounded-t-[30px] p-5 pb-[max(20px,env(safe-area-inset-bottom))] min-h-0" onClick={(e) => e.stopPropagation()}>
+            <div className="w-10 h-1.5 rounded-full bg-[#c8d7e3] mx-auto mb-4" />
+            <h2 className="text-xl font-extrabold">{t.pickup} · #{o.tag}</h2>
+            <img src={photos[0]?.url} alt={t.bundlePhoto} className="w-full h-40 object-cover rounded-[20px] mt-3" />
+            <div className="glass rounded-[22px] p-4 mt-3 flex items-center justify-between">
+              <span className="text-[var(--color-ink-2)] font-semibold">{t.intakeCount}</span>
+              <span className="text-2xl font-extrabold">{count}</span>
+            </div>
+            <div className="glass rounded-[22px] p-4 mt-3">
+              <div className="font-semibold mb-2">{t.confirmCount}</div>
+              <div className="flex items-center justify-between">
+                <span className={`big-num ${returned !== count ? 'text-[var(--color-bad)]' : ''}`}>{returned}</span>
+                <div className="flex gap-2">
+                  <button type="button" className="w-12 h-12 rounded-full bg-white border border-[#d8e5f0] text-2xl font-bold" onClick={() => setReturned((r) => Math.max(0, r - 1))} aria-label="−">−</button>
+                  <button type="button" className="w-12 h-12 rounded-full accent-grad text-white text-2xl font-bold" onClick={() => setReturned((r) => r + 1)} aria-label="+">+</button>
+                </div>
+              </div>
+              {returned !== count && <p className="mt-2 text-sm font-semibold text-[var(--color-bad)]">{t.mismatch}: {returned}/{count}</p>}
+            </div>
+            <button type="button" className="btn btn-primary accent-grad accent-glow w-full min-h-[56px] mt-4 text-[17px]" disabled={busy} onClick={() => act(async () => { await handOver(o.id, returned); setHanding(false) })}>
+              {t.confirm}
+            </button>
+          </div>
+        </div>
+      )}
+    </Screen>
+  )
+}

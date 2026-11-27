@@ -1,0 +1,260 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useLang } from '../lib/i18n.jsx'
+import { useSession } from '../lib/session.jsx'
+import { addCustomer, createOrder, listCustomers, openTags, uploadPhoto } from '../lib/data.js'
+import { compressImage } from '../lib/image.js'
+import {
+  ITEM_KINDS, canSend, expectedFromChip, firstName, isValidPhone, matchCustomer, nextFreeTag,
+  receiptMessage, receiptUrl, totalItems, waLink,
+} from '../lib/logic.js'
+import { ErrorNote, ITEM_EMOJI, ITEM_TINT, Icon, Screen, TopBar } from '../components/ui.jsx'
+
+function Stepper({ value, onChange, min = 0, max = 99, label, size = 'md', hideValue = false }) {
+  const b = size === 'lg' ? 'w-11 h-11 text-2xl' : 'w-10 h-10 text-xl'
+  return (
+    <div className="flex items-center gap-2">
+      <button type="button" aria-label={`${label} −`} className={`${b} rounded-full bg-white border border-[#d8e5f0] font-bold disabled:opacity-30`} disabled={value <= min} onClick={() => onChange(value - 1)}>−</button>
+      {!hideValue && <span className="min-w-[28px] text-center text-[22px] font-extrabold tabular-nums" aria-live="polite">{value}</span>}
+      <button type="button" aria-label={`${label} +`} className={`${b} rounded-full accent-grad text-white font-bold disabled:opacity-30`} disabled={value >= max} onClick={() => onChange(value + 1)}>+</button>
+    </div>
+  )
+}
+
+function PhotoPick({ label, preview, onPick, big }) {
+  const ref = useRef(null)
+  return (
+    <>
+      <input ref={ref} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => e.target.files?.[0] && onPick(e.target.files[0])} />
+      <button type="button" onClick={() => ref.current?.click()} className={`w-full rounded-[22px] border-2 border-dashed ${preview ? 'border-transparent' : 'border-[#b9d6ea]'} bg-white/70 overflow-hidden flex items-center justify-center ${big ? 'h-48' : 'h-28'}`}>
+        {preview ? (
+          <img src={preview} alt={label} className="w-full h-full object-cover" />
+        ) : (
+          <span className="flex flex-col items-center gap-2 text-[var(--color-accent)] font-semibold">
+            <Icon.camera />{label}
+          </span>
+        )}
+      </button>
+    </>
+  )
+}
+
+export default function NewOrder() {
+  const { t } = useLang()
+  const { shop } = useSession()
+  const nav = useNavigate()
+
+  const [tag, setTag] = useState(1)
+  const [customers, setCustomers] = useState([])
+  const [customer, setCustomer] = useState(null)
+  const [q, setQ] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [nc, setNc] = useState({ name: '', room: '', phone: '' })
+  const [qty, setQty] = useState(Object.fromEntries(ITEM_KINDS.map((k) => [k, 0])))
+  const [damaged, setDamaged] = useState(Object.fromEntries(ITEM_KINDS.map((k) => [k, 0])))
+  const [showDamage, setShowDamage] = useState(false)
+  const [bundle, setBundle] = useState(null) // { blob, url }
+  const [closeUps, setCloseUps] = useState({}) // kind -> { blob, url }
+  const [chip, setChip] = useState('tomorrow')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const [sent, setSent] = useState(null)
+
+  useEffect(() => {
+    openTags().then((tags) => setTag(nextFreeTag(tags))).catch(setError)
+    listCustomers().then(setCustomers).catch(setError)
+  }, [])
+
+  const matches = useMemo(() => customers.filter((c) => matchCustomer(c, q)).slice(0, 4), [customers, q])
+  const items = ITEM_KINDS.filter((k) => qty[k] > 0).map((k) => ({ kind: k, qty: qty[k], damaged: Math.min(damaged[k], qty[k]) }))
+  const count = totalItems(items)
+  const ready = canSend({ customer, items, bundlePhoto: bundle, tag })
+  const missing = [!customer && t.needCustomer, count === 0 && t.needItem, !bundle && t.needPhoto].filter(Boolean)
+
+  async function pick(file, set) {
+    const blob = await compressImage(file)
+    set({ blob, url: URL.createObjectURL(blob) })
+  }
+
+  async function saveCustomer() {
+    setError(null)
+    try {
+      const c = await addCustomer(shop.id, nc)
+      setCustomers((cs) => [...cs, c])
+      setCustomer(c)
+      setAdding(false)
+      setNc({ name: '', room: '', phone: '' })
+    } catch (e) {
+      setError(e)
+    }
+  }
+
+  async function send() {
+    if (!ready || busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      const photos = [{ url: await uploadPhoto(shop.id, bundle.blob), kind: 'bundle' }]
+      for (const k of Object.keys(closeUps)) {
+        if (damaged[k] > 0 && qty[k] > 0) photos.push({ url: await uploadPhoto(shop.id, closeUps[k].blob), kind: 'damage', item_kind: k })
+      }
+      const expected = expectedFromChip(chip)
+      const order = await createOrder({ customerId: customer.id, tag, expected, items, photos })
+      const url = receiptUrl(window.location.origin, order.receipt_code)
+      const when = expected ? new Date(expected).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : null
+      setSent({
+        order,
+        url,
+        wa: waLink(customer.phone, receiptMessage({ shop: shop.name, firstName: firstName(customer.name), tag, count, url, expected: when })),
+      })
+    } catch (e) {
+      setError(e)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (sent) {
+    return (
+      <Screen nav={false}>
+        <div className="px-4 pt-16 flex flex-col items-center text-center">
+          <div className="w-24 h-24 rounded-full bg-[var(--color-good)] text-white flex items-center justify-center shadow-lg"><Icon.check width="44" height="44" /></div>
+          <h1 className="text-2xl font-extrabold mt-5">{t.sent}</h1>
+          <p className="text-[var(--color-ink-2)] mt-2 max-w-xs">{t.sentHint}</p>
+          <div className="glass rounded-[22px] px-5 py-3 mt-5 flex items-center gap-2 text-sm text-[var(--color-ink-2)]"><Icon.lock /> {t.tag} {sent.order.tag} · {count} {t.items}</div>
+          <a href={sent.wa} target="_blank" rel="noopener" className="btn btn-primary w-full max-w-sm mt-8 text-[17px] min-h-[56px]" style={{ background: '#25d366', boxShadow: '0 8px 22px rgba(37,211,102,.35)' }}>
+            <Icon.whatsapp /> {t.openWhatsApp}
+          </a>
+          <button type="button" className="btn btn-ghost w-full max-w-sm mt-3" onClick={() => navigator.clipboard?.writeText(sent.url)}>{t.copyLink}</button>
+          <button type="button" className="btn btn-ghost w-full max-w-sm mt-3" onClick={() => nav(`/orders/${sent.order.id}`, { replace: true })}>{t.done}</button>
+        </div>
+      </Screen>
+    )
+  }
+
+  return (
+    <Screen nav={false}>
+      <TopBar title={t.newOrder} />
+      <div className="px-4 space-y-4 pb-36">
+        {/* Tag */}
+        <section className="glass rounded-[26px] p-4 flex items-center justify-between">
+          <div>
+            <div className="text-sm font-semibold text-[var(--color-ink-2)]">{t.tag}</div>
+            <div className="big-num">#{tag}</div>
+          </div>
+          <Stepper value={tag} onChange={setTag} min={1} max={9999} label={t.tag} size="lg" hideValue />
+        </section>
+
+        {/* Customer */}
+        <section className="glass rounded-[26px] p-4">
+          <div className="text-sm font-semibold text-[var(--color-ink-2)] mb-2">{t.customer}</div>
+          {customer ? (
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-bold text-lg truncate">{customer.name}</div>
+                <div className="text-sm text-[var(--color-ink-3)]">{customer.room ? `${customer.room} · ` : ''}…{customer.phone.slice(-4)}</div>
+              </div>
+              <button type="button" className="chip" onClick={() => setCustomer(null)}>{t.change}</button>
+            </div>
+          ) : adding ? (
+            <div className="space-y-2">
+              <input className="field" placeholder={t.name} value={nc.name} onChange={(e) => setNc({ ...nc, name: e.target.value })} autoFocus />
+              <div className="grid grid-cols-[1fr_1.6fr] gap-2">
+                <input className="field" placeholder={t.room} value={nc.room} onChange={(e) => setNc({ ...nc, room: e.target.value })} />
+                <input className="field" placeholder={t.phone} inputMode="numeric" value={nc.phone} onChange={(e) => setNc({ ...nc, phone: e.target.value })} />
+              </div>
+              {nc.phone && !isValidPhone(nc.phone) && <p className="text-sm text-[var(--color-bad)]">10-digit mobile number</p>}
+              <div className="flex gap-2">
+                <button type="button" className="btn btn-ghost flex-1" onClick={() => setAdding(false)}>{t.cancel}</button>
+                <button type="button" className="btn btn-primary accent-grad flex-1" disabled={!nc.name.trim() || !isValidPhone(nc.phone)} onClick={saveCustomer}>{t.save}</button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <input className="field" placeholder={t.findCustomer} value={q} onChange={(e) => setQ(e.target.value)} />
+              {matches.map((c) => (
+                <button key={c.id} type="button" onClick={() => setCustomer(c)} className="w-full flex items-center justify-between rounded-2xl bg-white/80 border border-white px-4 min-h-[52px] text-left">
+                  <span className="font-semibold">{c.name}</span>
+                  <span className="text-sm text-[var(--color-ink-3)]">{c.room} · …{c.phone.slice(-4)}</span>
+                </button>
+              ))}
+              <button type="button" className="btn btn-ghost w-full" onClick={() => { setAdding(true); setNc({ name: /\d/.test(q) ? '' : q, room: '', phone: /^\d{10}$/.test(q) ? q : '' }) }}>+ {t.addCustomer}</button>
+            </div>
+          )}
+        </section>
+
+        {/* Clothes */}
+        <section>
+          <div className="flex items-baseline justify-between px-1 mb-2">
+            <h2 className="font-bold text-[17px]">{t.clothes}</h2>
+            <span className="text-sm font-semibold text-[var(--color-ink-3)]">{count} {t.items}</span>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {ITEM_KINDS.map((k) => (
+              <div key={k} className={`glass rounded-[22px] p-3 ${k === 'other' ? 'col-span-2 flex items-center justify-between' : ''}`}>
+                <div className="flex items-center gap-2">
+                  <span className="w-10 h-10 rounded-full flex items-center justify-center text-xl" style={{ background: ITEM_TINT[k] }} aria-hidden="true">{ITEM_EMOJI[k]}</span>
+                  <span className="font-semibold">{t[k]}</span>
+                </div>
+                <div className={`${k === 'other' ? '' : 'mt-2'} flex justify-end`}><Stepper value={qty[k]} onChange={(v) => setQty({ ...qty, [k]: v })} label={t[k]} /></div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Bundle photo */}
+        <section className="glass rounded-[26px] p-4">
+          <div className="text-sm font-semibold text-[var(--color-ink-2)] mb-2">{t.bundlePhoto} *</div>
+          <PhotoPick big label={bundle ? t.retake : t.takePhoto} preview={bundle?.url} onPick={(f) => pick(f, setBundle)} />
+        </section>
+
+        {/* Damage */}
+        <section className="glass rounded-[26px] p-4">
+          <button type="button" className="w-full flex items-center justify-between min-h-[44px]" onClick={() => setShowDamage((v) => !v)} aria-expanded={showDamage}>
+            <span className="flex items-center gap-2 font-semibold"><Icon.alert className="text-[var(--color-warn)]" /> {t.damageHint}</span>
+            <span className="chip">{showDamage ? '−' : '+'}</span>
+          </button>
+          {showDamage && (
+            <div className="mt-3 space-y-3">
+              {items.length === 0 && <p className="text-sm text-[var(--color-ink-3)]">{t.needItem}</p>}
+              {items.map(({ kind }) => (
+                <div key={kind} className="rounded-2xl bg-white/70 p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold">{ITEM_EMOJI[kind]} {t[kind]} · {t.damaged}</span>
+                    <Stepper value={damaged[kind]} onChange={(v) => setDamaged({ ...damaged, [kind]: v })} max={qty[kind]} label={`${t[kind]} ${t.damaged}`} />
+                  </div>
+                  {damaged[kind] > 0 && (
+                    <div className="mt-2">
+                      <PhotoPick label={t.closeUp} preview={closeUps[kind]?.url} onPick={(f) => pick(f, (v) => setCloseUps((c) => ({ ...c, [kind]: v })))} />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Expected */}
+        <section className="glass rounded-[26px] p-4">
+          <div className="text-sm font-semibold text-[var(--color-ink-2)] mb-2">{t.expected}</div>
+          <div className="flex gap-2">
+            {[['today', t.today], ['tomorrow', t.tomorrow], ['two', t.twoDays]].map(([c, label]) => (
+              <button key={c} type="button" className="chip flex-1 justify-center" aria-pressed={chip === c} onClick={() => setChip(c)}>{label}</button>
+            ))}
+          </div>
+        </section>
+
+        <ErrorNote error={error} />
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 bg-gradient-to-t from-[#eef4fa] via-[#eef4fa]/95 to-transparent">
+        <div className="mx-auto max-w-[480px]">
+          {!ready && <p className="text-center text-sm text-[var(--color-ink-3)] mb-2">{t.needs}: {missing.join(', ')}</p>}
+          <button type="button" className="btn btn-primary accent-grad accent-glow w-full text-[17px] min-h-[56px]" disabled={!ready || busy} onClick={send}>
+            {busy ? t.sending : <><Icon.whatsapp /> {t.sendReceipt}</>}
+          </button>
+        </div>
+      </div>
+    </Screen>
+  )
+}

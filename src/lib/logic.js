@@ -1,0 +1,85 @@
+// Pure helpers. No network, no React: easy to test.
+
+export const ITEM_KINDS = ['shirt', 'pant', 'saree', 'bedsheet', 'other']
+
+export function normalizePhone(raw) {
+  let d = String(raw ?? '').replace(/\D/g, '')
+  if (d.length === 12 && d.startsWith('91')) d = d.slice(2)
+  if (d.length === 11 && d.startsWith('0')) d = d.slice(1)
+  return d
+}
+
+export const isValidPhone = (raw) => /^[6-9]\d{9}$/.test(normalizePhone(raw))
+
+export const isValidPin = (pin) => /^\d{6}$/.test(String(pin ?? ''))
+
+// Lowest tag number not used by an open (not collected) order.
+export function nextFreeTag(openTags) {
+  const used = new Set(openTags.map(Number))
+  let n = 1
+  while (used.has(n)) n++
+  return n
+}
+
+export const totalItems = (items) => items.reduce((s, i) => s + (Number(i.qty) || 0), 0)
+export const totalDamaged = (items) => items.reduce((s, i) => s + (Number(i.damaged) || 0), 0)
+
+// Can the New order form be sent?
+export function canSend({ customer, items, bundlePhoto, tag }) {
+  return Boolean(customer && bundlePhoto && Number(tag) >= 1 && totalItems(items) > 0)
+}
+
+export const receiptUrl = (origin, code) => `${origin}/r/${code}`
+
+export function waLink(phone, text) {
+  return `https://wa.me/91${normalizePhone(phone)}?text=${encodeURIComponent(text)}`
+}
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
+
+export function receiptMessage({ shop, firstName, tag, count, url, expected }) {
+  const when = expected ? ` Expected: ${expected}.` : ''
+  return `Hi ${firstName}, ${shop} received your clothes: tag ${tag}, ${plural(count, 'item', 'items')}.${when} Check the photo and count here: ${url}`
+}
+
+export function readyMessage({ shop, firstName, tag, count }) {
+  return `Hi ${firstName}, your clothes (tag ${tag}, ${plural(count, 'item', 'items')}) are ready for pickup at ${shop}.`
+}
+
+export const firstName = (name) => String(name ?? '').trim().split(/\s+/)[0] || 'there'
+
+export function daysSince(iso, now = new Date()) {
+  return Math.floor((now - new Date(iso)) / 86400000)
+}
+
+export const isOverdue = (order, now = new Date()) =>
+  order.status !== 'collected' && daysSince(order.created_at, now) >= 3
+
+// Matches a customer by name, room, or last digits of phone.
+export function matchCustomer(c, q) {
+  const s = String(q ?? '').trim().toLowerCase()
+  if (!s) return false
+  if (/^\d+$/.test(s)) return c.phone.endsWith(s) || String(c.room ?? '').toLowerCase().includes(s)
+  return c.name.toLowerCase().includes(s) || String(c.room ?? '').toLowerCase().includes(s)
+}
+
+// Matches an order by exact tag number or customer name.
+export function matchOrder(o, q) {
+  const s = String(q ?? '').trim().toLowerCase().replace(/^#/, '')
+  if (!s) return true
+  if (/^\d+$/.test(s)) return String(o.tag) === s
+  return (o.customer?.name ?? '').toLowerCase().includes(s)
+}
+
+export function isoDate(d) {
+  const z = new Date(d)
+  return `${z.getFullYear()}-${String(z.getMonth() + 1).padStart(2, '0')}-${String(z.getDate()).padStart(2, '0')}`
+}
+
+export function expectedFromChip(chip, now = new Date()) {
+  const add = { today: 0, tomorrow: 1, two: 2 }[chip]
+  if (add === undefined) return null
+  const d = new Date(now)
+  d.setDate(d.getDate() + add)
+  return isoDate(d)
+}
