@@ -2,7 +2,6 @@
 -- Paste this whole file into Supabase > SQL Editor > New query, then Run.
 -- Safe to run once on a fresh project.
 
-create extension if not exists pgcrypto;
 
 -- ---------------------------------------------------------------
 -- Tables
@@ -40,7 +39,7 @@ create table public.orders (
   collected_at    timestamptz,
   returned_count  int check (returned_count is null or returned_count >= 0),
   mismatch        boolean not null default false,
-  receipt_code    text not null unique default encode(gen_random_bytes(16), 'hex'),
+  receipt_code    text not null unique default replace(gen_random_uuid()::text, '-', ''),
   customer_ack       text check (customer_ack in ('ok','issue')),
   customer_ack_note  text check (customer_ack_note is null or char_length(customer_ack_note) <= 500),
   customer_ack_at    timestamptz
@@ -439,6 +438,10 @@ begin
   perform set_config('app.seeding', 'off', true);
   return v_shop;
 end $$;
+
+-- Table access for signed-in users (row level security above still filters every row).
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
 
 -- Who may call what.
 revoke all on function public.seed_demo_shop() from public, anon;

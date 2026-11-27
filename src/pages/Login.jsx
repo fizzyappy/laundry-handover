@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useLang } from '../lib/i18n.jsx'
 import { useSession } from '../lib/session.jsx'
-import { startDemo, signIn, signUp } from '../lib/data.js'
+import { createShop, startDemo, signIn, signUp, signOut } from '../lib/data.js'
 import { isValidPhone, isValidPin } from '../lib/logic.js'
 import { ErrorNote, LangToggle, Loading } from '../components/ui.jsx'
 
@@ -32,6 +32,25 @@ export default function Login() {
     } finally {
       setBusy(null)
     }
+  }
+
+  // Signed in but the shop was never created (e.g. sign-up interrupted): finish setup.
+  if (session && !shop) {
+    return (
+      <div className="app-bg">
+        <div className="mx-auto max-w-[480px] px-4 pt-16">
+          <form className="glass rounded-[28px] p-5 space-y-3" onSubmit={(e) => { e.preventDefault(); if (name.trim()) run('form', () => createShop(name)) }}>
+            <label className="block">
+              <span className="text-sm font-semibold text-[var(--color-ink-2)]">{t.shopName}</span>
+              <input className="field mt-1" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
+            </label>
+            <ErrorNote error={error} />
+            <button type="submit" className="btn btn-primary accent-grad w-full" disabled={!name.trim() || !!busy}>{t.createShop}</button>
+            <button type="button" className="btn btn-ghost w-full" onClick={async () => { await signOut(); await reload() }}>{t.signOut}</button>
+          </form>
+        </div>
+      </div>
+    )
   }
 
   const formOk = isValidPhone(phone) && isValidPin(pin) && (mode === 'signin' || name.trim())

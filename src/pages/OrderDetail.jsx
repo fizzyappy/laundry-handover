@@ -121,7 +121,7 @@ export default function OrderDetail() {
         {/* Notes */}
         <div className="glass rounded-[26px] p-4">
           <div className="font-bold mb-2 flex items-center gap-2"><Icon.note /> {t.notes}</div>
-          {o.notes.sort((a, b) => a.created_at.localeCompare(b.created_at)).map((n) => (
+          {[...o.notes].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((n) => (
             <div key={n.id} className="rounded-2xl bg-white/80 p-3 mb-2">
               <div className="text-xs text-[var(--color-ink-3)]">{fmt(n.created_at, lang)}</div>
               <div>{n.body}</div>

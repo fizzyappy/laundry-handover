@@ -26,6 +26,10 @@ export async function signIn(phone, pin) {
 export async function signUp(name, phone, pin) {
   const res = check(await supabase.auth.signUp({ email: shopEmail(normalizePhone(phone)), password: pin }))
   if (!res.session) throw new Error('Sign-up needs "Confirm email" turned off in Supabase.')
+  await createShop(name)
+}
+
+export async function createShop(name) {
   check(await supabase.from('shops').insert({ name: name.trim() }))
 }
 
