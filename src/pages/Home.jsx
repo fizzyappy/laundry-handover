@@ -111,10 +111,10 @@ export default function Home() {
         {orders && (
           <>
             {stats.issues > 0 && (
-              <button type="button" onClick={() => nav('/orders?f=issues')} className="w-full text-left rounded-[24px] p-4 bg-red-50 border-2 border-red-200 flex items-center gap-3">
-                <span className="w-11 h-11 rounded-full bg-[var(--color-bad)] text-white font-extrabold text-lg flex items-center justify-center shrink-0">{stats.issues}</span>
+              <button type="button" onClick={() => nav('/orders?f=issues')} className="w-full text-left rounded-[24px] p-4 bg-[#fff6f6] border border-[#fbd5d5] flex items-center gap-3">
+                <span className="w-11 h-11 rounded-full bg-[#f47c7c] text-white font-extrabold text-lg flex items-center justify-center shrink-0">{stats.issues}</span>
                 <span className="min-w-0">
-                  <span className="block font-bold text-[var(--color-bad)]">{t.issuesToResolve(stats.issues)}</span>
+                  <span className="block font-bold text-[#cc3b3b]">{t.issuesToResolve(stats.issues)}</span>
                   <span className="block text-sm text-[var(--color-ink-2)]">{t.issuesHint}</span>
                 </span>
               </button>

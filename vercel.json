@@ -1,1 +1,35 @@
-{ "rewrites": [{ "source": "/((?!assets/|demo/|favicon).*)", "destination": "/index.html" }] }
+{
+  "redirects": [
+    {
+      "source": "/demo/bundle-1.svg",
+      "destination": "https://fyzmgyrqaeuwctgsohei.supabase.co/storage/v1/object/public/photos/bbe0308b-2828-4069-a985-e3563a101316/sample/bundle-1.jpg",
+      "permanent": false
+    },
+    {
+      "source": "/demo/bundle-2.svg",
+      "destination": "https://fyzmgyrqaeuwctgsohei.supabase.co/storage/v1/object/public/photos/bbe0308b-2828-4069-a985-e3563a101316/sample/bundle-2.jpg",
+      "permanent": false
+    },
+    {
+      "source": "/demo/bundle-3.svg",
+      "destination": "https://fyzmgyrqaeuwctgsohei.supabase.co/storage/v1/object/public/photos/bbe0308b-2828-4069-a985-e3563a101316/sample/bundle-3.jpg",
+      "permanent": false
+    },
+    {
+      "source": "/demo/bundle-4.svg",
+      "destination": "https://fyzmgyrqaeuwctgsohei.supabase.co/storage/v1/object/public/photos/bbe0308b-2828-4069-a985-e3563a101316/sample/bundle-4.jpg",
+      "permanent": false
+    },
+    {
+      "source": "/demo/damage-1.svg",
+      "destination": "https://fyzmgyrqaeuwctgsohei.supabase.co/storage/v1/object/public/photos/bbe0308b-2828-4069-a985-e3563a101316/sample/damage-1.jpg",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/((?!assets/|demo/|favicon).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

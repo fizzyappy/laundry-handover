@@ -18,3 +18,8 @@ React + Vite + Tailwind, Supabase (database, photo storage, login), hosted on Ve
 ## Known limits (prototype)
 - WhatsApp messages open pre-filled; the launderer still taps Send (no WhatsApp Business API).
 - Photos are stored at unguessable public URLs so the receipt page can show them without login.
+
+## Demo photos
+The demo shop's sample photos (`/demo/*.svg` in the database seed) are redirected by `vercel.json`
+to realistic sample photos stored in Supabase Storage (`photos/<demo shop>/sample/*.jpg`).
+Running locally without Vercel, the simple SVG drawings in `public/demo/` are shown instead.
