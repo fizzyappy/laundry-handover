@@ -112,7 +112,7 @@ export function OrderCard({ order, onClick, selected }) {
         </span>
       )}
       <div className="w-14 h-14 shrink-0 rounded-2xl bg-[var(--color-sky-50)] border border-white flex flex-col items-center justify-center">
-        <span className="text-[10px] font-semibold text-[var(--color-ink-3)] uppercase">{t.tag}</span>
+        <span className="text-[10px] font-semibold text-[var(--color-ink-3)] uppercase">{t.tagShort}</span>
         <span className="text-xl font-extrabold leading-none">{order.tag}</span>
       </div>
       <div className="min-w-0 flex-1">
