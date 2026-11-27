@@ -11,6 +11,7 @@ import OrderDetail from './pages/OrderDetail.jsx'
 import SearchPage from './pages/Search.jsx'
 import ShopPage from './pages/Shop.jsx'
 import Receipt from './pages/Receipt.jsx'
+import DesktopQr from './components/DesktopQr.jsx'
 
 function Protected({ children }) {
   const { loading, session, shop } = useSession()
@@ -57,6 +58,7 @@ export default function App() {
             }
           />
         </Routes>
+        <DesktopQr />
       </BrowserRouter>
     </LangProvider>
   )

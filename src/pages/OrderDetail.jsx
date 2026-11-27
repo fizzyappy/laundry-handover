@@ -217,7 +217,7 @@ export default function OrderDetail() {
 
       {/* Actions */}
       {o.status !== 'collected' && (
-        <div className="fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 bg-gradient-to-t from-[#eef4fa] via-[#eef4fa]/95 to-transparent">
+        <div className="dock fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 bg-gradient-to-t from-[#eef4fa] via-[#eef4fa]/95 to-transparent">
           <div className="mx-auto max-w-[480px] space-y-2">
             {o.status === 'received' && (
               <button type="button" className="btn btn-primary accent-grad accent-glow w-full min-h-[56px] text-[17px]" disabled={busy} onClick={() => act(() => markReady(o.id))}>

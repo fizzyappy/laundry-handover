@@ -93,3 +93,26 @@ body {
 }
 
 .sheet-bg { background: linear-gradient(180deg, #e3f1fb 0%, #f3f6fa 100%); box-shadow: 0 -10px 40px rgba(15,29,43,.15); }
+
+/* Laptop and desktop: show the app as a phone-width column, like on a phone. */
+.desktop-qr { display: none; }
+@media (min-width: 768px) {
+  body {
+    background:
+      radial-gradient(60% 50% at 15% 10%, #cde6f7 0%, rgba(205,230,247,0) 70%),
+      radial-gradient(50% 45% at 90% 85%, #d6e4f5 0%, rgba(214,228,245,0) 70%),
+      linear-gradient(160deg, #c9dbea 0%, #dbe7f2 55%, #cfdeec 100%);
+    min-height: 100dvh;
+  }
+  .app-bg {
+    max-width: 480px;
+    margin: 0 auto;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.75), 0 24px 70px rgba(31,76,120,.22);
+  }
+  .dock { left: 50%; right: auto; width: 480px; transform: translateX(-50%); }
+  .desktop-qr { display: flex; position: fixed; left: 24px; bottom: 24px; z-index: 15; }
+  .desktop-qr svg { width: 100%; height: 100%; display: block; }
+}
+@media (min-width: 768px) and (max-width: 1060px) {
+  .desktop-qr { display: none; }   /* no room beside the column */
+}

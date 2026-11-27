@@ -290,7 +290,7 @@ export default function NewOrder() {
         <ErrorNote error={error} />
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 bg-gradient-to-t from-[#eef4fa] via-[#eef4fa]/95 to-transparent">
+      <div className="dock fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 bg-gradient-to-t from-[#eef4fa] via-[#eef4fa]/95 to-transparent">
         <div className="mx-auto max-w-[480px]">
           {!ready && <p className="text-center text-sm text-[var(--color-ink-3)] mb-2">{t.needs}: {missing.join(', ')}</p>}
           <button type="button" className="btn btn-primary accent-grad accent-glow w-full text-[17px] min-h-[56px]" disabled={!ready || busy} onClick={send}>
