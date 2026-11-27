@@ -6,7 +6,7 @@ A phone-first web app for a hostel laundry. The launderer records every handover
 React + Vite + Tailwind, Supabase (database, photo storage, login), hosted on Vercel.
 
 ## Setup
-1. Supabase: create a project, then paste `supabase/schema.sql` into SQL Editor and run it.
+1. Supabase: create a project, then in SQL Editor run `supabase/schema.sql`, then each file in `supabase/migrations/` in order.
    In Authentication > Sign In / Providers, turn on anonymous sign-ins and turn off "Confirm email".
 2. Copy `.env.example` to `.env` and fill in the Project URL and anon key.
 3. `npm install` then `npm run dev`.

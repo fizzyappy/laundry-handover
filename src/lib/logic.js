@@ -54,18 +54,32 @@ export function waLink(phone, text) {
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
 
-export function receiptMessage({ shop, firstName, tag, count, url, expected }) {
-  const when = expected ? ` Expected: ${expected}.` : ''
-  return `Hi ${firstName}, ${shop} received your clothes: tag ${tag}, ${plural(count, 'item', 'items')}.${when} Check the photo and count here: ${url}`
+// Customers see the permanent order number. The tag is reused every week,
+// so it only helps the launderer find the bundle on the shelf.
+export function receiptMessage({ shop, firstName, orderNo, count, url, expected }) {
+  const when = expected ? ` Expected ready: ${expected}.` : ''
+  return `Hi ${firstName}, ${shop} received your clothes: order #${orderNo}, ${plural(count, 'item', 'items')}.${when} Check the photo and count here: ${url}`
 }
 
-export function readyMessage({ shop, firstName, tag, count }) {
-  return `Hi ${firstName}, your clothes (tag ${tag}, ${plural(count, 'item', 'items')}) are ready for pickup at ${shop}.`
+export function readyMessage({ shop, firstName, orderNo, count }) {
+  return `Hi ${firstName}, your clothes (order #${orderNo}, ${plural(count, 'item', 'items')}) are ready for pickup at ${shop}.`
 }
 
-export function reminderMessage({ shop, firstName, tag, count, days }) {
-  return `Hi ${firstName}, a reminder: your clothes (tag ${tag}, ${plural(count, 'item', 'items')}) have been ready at ${shop} for ${plural(days, 'day', 'days')}. Please collect them when you can.`
+export function reminderMessage({ shop, firstName, orderNo, count, days }) {
+  return `Hi ${firstName}, a reminder: your clothes (order #${orderNo}, ${plural(count, 'item', 'items')}) have been ready at ${shop} for ${plural(days, 'day', 'days')}. Please collect them when you can.`
 }
+
+export function pickupMessage({ shop, firstName, orderNo, returned, count, url }) {
+  return `Hi ${firstName}, you collected order #${orderNo} from ${shop}: ${returned} of ${plural(count, 'item', 'items')} handed back. Got everything? Please confirm here: ${url}`
+}
+
+export function resolvedMessage({ shop, firstName, orderNo, note, url }) {
+  return `Hi ${firstName}, about your order #${orderNo} at ${shop}: ${String(note ?? '').trim()} Details: ${url}`
+}
+
+// A problem the customer reported (at drop-off or pickup) that the launderer has not answered yet.
+export const hasOpenIssue = (o) =>
+  (o.customer_ack === 'issue' || o.pickup_ack === 'issue') && !o.issue_resolved_at
 
 export const firstName = (name) => String(name ?? '').trim().split(/\s+/)[0] || 'there'
 
@@ -84,17 +98,25 @@ export function matchCustomer(c, q) {
   return c.name.toLowerCase().includes(s) || String(c.room ?? '').toLowerCase().includes(s)
 }
 
-// Matches an order by exact tag number or customer name.
+// Matches an order by exact tag number, exact order number, or customer name.
 export function matchOrder(o, q) {
   const s = String(q ?? '').trim().toLowerCase().replace(/^#/, '')
   if (!s) return true
-  if (/^\d+$/.test(s)) return String(o.tag) === s
+  if (/^\d+$/.test(s)) return String(o.tag) === s || String(o.order_no) === s
   return (o.customer?.name ?? '').toLowerCase().includes(s)
 }
 
 export function isoDate(d) {
   const z = new Date(d)
   return `${z.getFullYear()}-${String(z.getMonth() + 1).padStart(2, '0')}-${String(z.getDate()).padStart(2, '0')}`
+}
+
+// A date the launderer picked: not in the past, at most 30 days ahead.
+export function isValidExpected(iso, now = new Date()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso ?? ''))) return false
+  const max = new Date(now)
+  max.setDate(max.getDate() + 30)
+  return iso >= isoDate(now) && iso <= isoDate(max)
 }
 
 export function expectedFromChip(chip, now = new Date()) {

@@ -5,7 +5,7 @@ import { useSession } from '../lib/session.jsx'
 import { addCustomer, createOrder, listCustomers, openTags, uploadPhoto } from '../lib/data.js'
 import { compressImage } from '../lib/image.js'
 import {
-  DEMO_PHONES, ITEM_KINDS, canSend, expectedFromChip, firstName, isValidPhone, matchCustomer, nextFreeTag,
+  DEMO_PHONES, ITEM_KINDS, canSend, expectedFromChip, firstName, isValidExpected, isValidPhone, isoDate, matchCustomer, nextFreeTag,
   publicOrigin, receiptMessage, receiptUrl, totalItems, waLink,
 } from '../lib/logic.js'
 import { ErrorNote, ITEM_EMOJI, ITEM_TINT, Icon, MessagePreview, Screen, TopBar } from '../components/ui.jsx'
@@ -40,7 +40,7 @@ function PhotoPick({ label, preview, onPick, big }) {
 }
 
 export default function NewOrder() {
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const { shop } = useSession()
   const nav = useNavigate()
 
@@ -56,6 +56,8 @@ export default function NewOrder() {
   const [bundle, setBundle] = useState(null) // { blob, url }
   const [closeUps, setCloseUps] = useState({}) // kind -> { blob, url }
   const [chip, setChip] = useState('tomorrow')
+  const [customDate, setCustomDate] = useState('')
+  const dateRef = useRef(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [sent, setSent] = useState(null)
@@ -73,8 +75,12 @@ export default function NewOrder() {
   )
   const items = ITEM_KINDS.filter((k) => qty[k] > 0).map((k) => ({ kind: k, qty: qty[k], damaged: Math.min(damaged[k], qty[k]) }))
   const count = totalItems(items)
-  const ready = canSend({ customer, items, bundlePhoto: bundle, tag })
-  const missing = [!customer && t.needCustomer, count === 0 && t.needItem, !bundle && t.needPhoto].filter(Boolean)
+  const dateOk = chip !== 'custom' || isValidExpected(customDate)
+  const ready = canSend({ customer, items, bundlePhoto: bundle, tag }) && dateOk
+  const missing = [!customer && t.needCustomer, count === 0 && t.needItem, !bundle && t.needPhoto, !dateOk && t.expected].filter(Boolean)
+  const today = new Date()
+  const maxDate = new Date(today)
+  maxDate.setDate(today.getDate() + 30)
 
   async function pick(file, set) {
     const blob = await compressImage(file)
@@ -103,11 +109,11 @@ export default function NewOrder() {
       for (const k of Object.keys(closeUps)) {
         if (damaged[k] > 0 && qty[k] > 0) photos.push({ url: await uploadPhoto(shop.id, closeUps[k].blob), kind: 'damage', item_kind: k })
       }
-      const expected = expectedFromChip(chip)
+      const expected = chip === 'custom' ? customDate : expectedFromChip(chip)
       const order = await createOrder({ customerId: customer.id, tag, expected, items, photos })
       const url = receiptUrl(publicOrigin(), order.receipt_code)
-      const when = expected ? new Date(expected).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : null
-      const text = receiptMessage({ shop: shop.name, firstName: firstName(customer.name), tag, count, url, expected: when })
+      const when = expected ? new Date(expected + 'T12:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : null
+      const text = receiptMessage({ shop: shop.name, firstName: firstName(customer.name), orderNo: order.order_no, count, url, expected: when })
       setSent({ order, url, text, wa: waLink(customer.phone, text), demo: DEMO_PHONES.has(customer.phone) })
     } catch (e) {
       setError(e)
@@ -123,7 +129,7 @@ export default function NewOrder() {
           <div className="w-24 h-24 rounded-full bg-[var(--color-good)] text-white flex items-center justify-center shadow-lg"><Icon.check width="44" height="44" /></div>
           <h1 className="text-2xl font-extrabold mt-5">{t.sent}</h1>
           <p className="text-[var(--color-ink-2)] mt-2 max-w-xs">{t.sentHint}</p>
-          <div className="glass rounded-[22px] px-5 py-3 mt-5 flex items-center gap-2 text-sm text-[var(--color-ink-2)]"><Icon.lock /> {t.tag} {sent.order.tag} · {count} {t.items}</div>
+          <div className="glass rounded-[22px] px-5 py-3 mt-5 flex items-center gap-2 text-sm text-[var(--color-ink-2)]"><Icon.lock /> {t.tag} {sent.order.tag} · {t.orderNo} #{sent.order.order_no} · {count} {t.items}</div>
           <div className="w-full max-w-sm mt-6"><MessagePreview text={sent.text} demo={sent.demo} /></div>
           <a href={sent.wa} target="_blank" rel="noopener" className="btn btn-primary w-full max-w-sm mt-5 text-[17px] min-h-[56px]" style={{ background: '#25d366', boxShadow: '0 8px 22px rgba(37,211,102,.35)' }}>
             <Icon.whatsapp /> {t.openWhatsApp}
@@ -161,11 +167,9 @@ export default function NewOrder() {
             </div>
           ) : adding ? (
             <div className="space-y-2">
-              <input className="field" placeholder={t.name} value={nc.name} onChange={(e) => setNc({ ...nc, name: e.target.value })} autoFocus />
-              <div className="grid grid-cols-[1fr_1.6fr] gap-2">
-                <input className="field" placeholder={t.room} value={nc.room} onChange={(e) => setNc({ ...nc, room: e.target.value })} />
-                <input className="field" placeholder={t.phone} inputMode="numeric" value={nc.phone} onChange={(e) => setNc({ ...nc, phone: e.target.value })} />
-              </div>
+              <input className="field" placeholder={`${t.name} *`} aria-required="true" value={nc.name} onChange={(e) => setNc({ ...nc, name: e.target.value })} autoFocus />
+              <input className="field" placeholder={`${t.phone} *`} aria-required="true" inputMode="numeric" value={nc.phone} onChange={(e) => setNc({ ...nc, phone: e.target.value })} />
+              <input className="field" placeholder={t.room} value={nc.room} onChange={(e) => setNc({ ...nc, room: e.target.value })} />
               {nc.phone && !isValidPhone(nc.phone) && <p className="text-sm text-[var(--color-bad)]">{t.phoneHint}</p>}
               <div className="flex gap-2">
                 <button type="button" className="btn btn-ghost flex-1" onClick={() => setAdding(false)}>{t.cancel}</button>
@@ -179,7 +183,7 @@ export default function NewOrder() {
               {matches.map((c) => (
                 <button key={c.id} type="button" onClick={() => setCustomer(c)} className="w-full flex items-center justify-between rounded-2xl bg-white/80 border border-white px-4 min-h-[52px] text-left">
                   <span className="font-semibold">{c.name}</span>
-                  <span className="text-sm text-[var(--color-ink-3)]">{c.room} · …{c.phone.slice(-4)}</span>
+                  <span className="text-sm text-[var(--color-ink-3)]">{c.room ? `${c.room} · ` : ''}…{c.phone.slice(-4)}</span>
                 </button>
               ))}
               <button type="button" className="btn btn-ghost w-full" onClick={() => { setAdding(true); setNc({ name: /\d/.test(q) ? '' : q, room: '', phone: /^\d{10}$/.test(q) ? q : '' }) }}>+ {t.addCustomer}</button>
@@ -241,11 +245,20 @@ export default function NewOrder() {
         {/* Expected */}
         <section className="glass rounded-[26px] p-4">
           <div className="text-sm font-semibold text-[var(--color-ink-2)] mb-2">{t.expected}</div>
-          <div className="flex gap-2">
+          <div className="grid grid-cols-4 gap-2">
             {[['today', t.today], ['tomorrow', t.tomorrow], ['two', t.twoDays]].map(([c, label]) => (
-              <button key={c} type="button" className="chip flex-1 justify-center" aria-pressed={chip === c} onClick={() => setChip(c)}>{label}</button>
+              <button key={c} type="button" className="chip justify-center px-1 whitespace-nowrap text-[14px]" aria-pressed={chip === c} onClick={() => setChip(c)}>{label}</button>
             ))}
+            <button type="button" className="chip justify-center px-1 whitespace-nowrap text-[14px]" aria-pressed={chip === 'custom'}
+              onClick={() => { setChip('custom'); try { dateRef.current?.showPicker?.() } catch { /* picker needs a tap */ } }}>
+              {chip === 'custom' && isValidExpected(customDate)
+                ? new Date(customDate + 'T12:00:00').toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short' })
+                : t.pickDate}
+            </button>
           </div>
+          <input ref={dateRef} type="date" aria-label={t.pickDate} min={isoDate(today)} max={isoDate(maxDate)} value={customDate}
+            onChange={(e) => { setCustomDate(e.target.value); setChip('custom') }}
+            className={chip === 'custom' ? 'field mt-2' : 'sr-only'} tabIndex={chip === 'custom' ? 0 : -1} />
         </section>
 
         <ErrorNote error={error} />

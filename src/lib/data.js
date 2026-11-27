@@ -2,7 +2,7 @@ import { supabase, shopEmail } from './supabase.js'
 import { normalizePhone } from './logic.js'
 
 const ORDER_FIELDS =
-  'id, tag, status, expected_date, created_at, sent_at, ready_at, collected_at, returned_count, mismatch, receipt_code, customer_ack, customer_ack_note, customer_ack_at, customer:customers(id, name, room, phone), items:order_items(kind, qty, damaged)'
+  'id, tag, order_no, status, expected_date, created_at, sent_at, ready_at, collected_at, returned_count, mismatch, receipt_code, customer_ack, customer_ack_note, customer_ack_at, pickup_ack, pickup_ack_note, pickup_ack_at, issue_resolved_at, customer:customers(id, name, room, phone), items:order_items(kind, qty, damaged)'
 
 function check({ data, error }) {
   if (error) throw error
@@ -106,4 +106,13 @@ export async function getReceipt(code) {
 
 export async function ackReceipt(code, ack, note) {
   return check(await supabase.rpc('ack_receipt', { p_code: code, p_ack: ack, p_note: note ?? null }))
+}
+
+export async function ackPickup(code, ack, note) {
+  return check(await supabase.rpc('ack_pickup', { p_code: code, p_ack: ack, p_note: note ?? null }))
+}
+
+// Saves what the launderer did as a note and closes the customer's problem.
+export async function resolveIssue(orderId, note) {
+  return check(await supabase.rpc('resolve_issue', { p_order: orderId, p_note: note.trim() }))
 }

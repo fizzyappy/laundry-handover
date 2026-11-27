@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useLang } from '../lib/i18n.jsx'
 import { useSession } from '../lib/session.jsx'
 import { listOrders } from '../lib/data.js'
-import { isOverdue, isoDate, totalItems } from '../lib/logic.js'
+import { hasOpenIssue, isOverdue, isoDate, totalItems } from '../lib/logic.js'
 import { ErrorNote, Icon, LangToggle, Loading, OrderCard, Screen } from '../components/ui.jsx'
 
 const DAY_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -48,6 +48,7 @@ export default function Home() {
       readyItems: ready.reduce((s, x) => s + totalItems(x.items), 0),
       overdue: o.filter((x) => isOverdue(x)).length,
       open: o.filter((x) => x.status !== 'collected').length,
+      issues: o.filter(hasOpenIssue).length,
     }
   }, [orders])
 
@@ -82,6 +83,7 @@ export default function Home() {
             <li>{t.howTo1}</li>
             <li>{t.howTo2}</li>
             <li>{t.howTo3}</li>
+            <li>{t.howTo4}</li>
           </ol>
           <button type="button" className="chip mt-3" onClick={closeGuide}>{t.gotIt}</button>
         </div>
@@ -108,6 +110,15 @@ export default function Home() {
         {!orders && !error && <Loading />}
         {orders && (
           <>
+            {stats.issues > 0 && (
+              <button type="button" onClick={() => nav('/orders?f=issues')} className="w-full text-left rounded-[24px] p-4 bg-red-50 border-2 border-red-200 flex items-center gap-3">
+                <span className="w-11 h-11 rounded-full bg-[var(--color-bad)] text-white font-extrabold text-lg flex items-center justify-center shrink-0">{stats.issues}</span>
+                <span className="min-w-0">
+                  <span className="block font-bold text-[var(--color-bad)]">{t.issuesToResolve(stats.issues)}</span>
+                  <span className="block text-sm text-[var(--color-ink-2)]">{t.issuesHint}</span>
+                </span>
+              </button>
+            )}
             <button type="button" onClick={() => nav('/orders?f=ready')} className="glass w-full text-left rounded-[28px] p-5">
               <div className="font-semibold text-[var(--color-ink-2)]">{t.readyToCollect}</div>
               <div className="flex items-baseline gap-2 mt-2">

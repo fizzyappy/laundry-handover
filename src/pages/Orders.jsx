@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useLang } from '../lib/i18n.jsx'
 import { useSession } from '../lib/session.jsx'
 import { listOrders, markReady } from '../lib/data.js'
-import { DEMO_PHONES, firstName, isOverdue, readyMessage, totalItems, waLink } from '../lib/logic.js'
+import { DEMO_PHONES, firstName, hasOpenIssue, isOverdue, readyMessage, totalItems, waLink } from '../lib/logic.js'
 import { ErrorNote, Icon, Loading, OrderCard, Screen, TopBar } from '../components/ui.jsx'
 
 export const FILTERS = {
@@ -12,6 +12,7 @@ export const FILTERS = {
   ready: (o) => o.status === 'ready',
   collected: (o) => o.status === 'collected',
   overdue: (o) => isOverdue(o),
+  issues: hasOpenIssue,
 }
 
 export default function Orders() {
@@ -32,7 +33,7 @@ export default function Orders() {
   useEffect(() => { load() }, [])
 
   const shown = (orders ?? []).filter(FILTERS[f])
-  const label = { all: t.all, received: t.received, ready: t.ready, collected: t.collected, overdue: t.overdue }
+  const label = { all: t.all, received: t.received, ready: t.ready, collected: t.collected, overdue: t.overdue, issues: t.issues }
   const canSelect = shown.some((o) => o.status === 'received')
 
   function toggle(o) {
@@ -109,7 +110,7 @@ export default function Orders() {
             <p className="text-sm text-[var(--color-ink-3)] mt-1">{t.sendQueueHint}</p>
             <div className="space-y-2 mt-4">
               {queue.map((o) => {
-                const text = readyMessage({ shop: shop.name, firstName: firstName(o.customer.name), tag: o.tag, count: totalItems(o.items) })
+                const text = readyMessage({ shop: shop.name, firstName: firstName(o.customer.name), orderNo: o.order_no, count: totalItems(o.items) })
                 const sent = done.has(o.id)
                 return (
                   <a key={o.id} href={waLink(o.customer.phone, text)} target="_blank" rel="noopener"

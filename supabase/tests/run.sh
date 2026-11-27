@@ -14,5 +14,7 @@ PSQL="psql -h $TMP -p $PORT -U postgres -v ON_ERROR_STOP=1 -q -X"
 $PSQL -c "create database t" >/dev/null
 $PSQL -d t -f "$HERE/stub.sql" >/dev/null
 $PSQL -d t -f "$HERE/../schema.sql" >/dev/null
+$PSQL -d t -f "$HERE/before_migration.sql" >/dev/null
+for m in "$HERE"/../migrations/*.sql; do $PSQL -d t -f "$m" >/dev/null; done
 $PSQL -d t -f "$HERE/grants.sql" >/dev/null
 $PSQL -d t -f "$HERE/tests.sql"

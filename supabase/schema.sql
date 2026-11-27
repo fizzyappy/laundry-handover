@@ -1,6 +1,6 @@
 -- Laundry Handover: database setup
 -- Paste this whole file into Supabase > SQL Editor > New query, then Run.
--- Safe to run once on a fresh project.
+-- Safe to run once on a fresh project. Then run supabase/migrations/*.sql in order.
 
 
 -- ---------------------------------------------------------------

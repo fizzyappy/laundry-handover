@@ -28,6 +28,7 @@ function seed() {
     id: 'o' + tag, tag, status, expected_date: null, created_at: ago(d, 2), sent_at: ago(d, 2),
     ready_at: status !== 'received' ? ago(d - 1 < 0 ? 0 : d - 1) : null, collected_at: null, returned_count: null,
     mismatch: false, receipt_code: 'code' + tag, customer_ack: null, customer_ack_note: null, customer_ack_at: null,
+    order_no: 990 + tag, pickup_ack: null, pickup_ack_note: null, pickup_ack_at: null, issue_resolved_at: null,
     customer_id: cust, items: [{ kind: 'shirt', qty: 3, damaged: 0 }, { kind: 'pant', qty: 2, damaged: 0 }],
     photos: [{ url: '/demo/bundle-1.svg', kind: 'bundle' }],
   })
@@ -53,7 +54,7 @@ async function handle(route) {
   if (p === '/rest/v1/rpc/seed_demo_shop') { seed(); return json('s1') }
   if (p === '/rest/v1/rpc/create_order') {
     const id = 'o' + ++seq
-    const o = { id, tag: body.p_tag, status: 'received', expected_date: body.p_expected, created_at: new Date().toISOString(), sent_at: new Date().toISOString(), ready_at: null, collected_at: null, returned_count: null, mismatch: false, receipt_code: 'code' + id, customer_ack: null, customer_ack_note: null, customer_ack_at: null, customer_id: body.p_customer_id, items: body.p_items, photos: body.p_photos }
+    const o = { id, tag: body.p_tag, status: 'received', expected_date: body.p_expected, created_at: new Date().toISOString(), sent_at: new Date().toISOString(), ready_at: null, collected_at: null, returned_count: null, mismatch: false, receipt_code: 'code' + id, customer_ack: null, customer_ack_note: null, customer_ack_at: null, order_no: Math.max(...db.orders.map((x) => x.order_no)) + 1, pickup_ack: null, pickup_ack_note: null, pickup_ack_at: null, issue_resolved_at: null, customer_id: body.p_customer_id, items: body.p_items, photos: body.p_photos }
     db.orders.unshift(o)
     lastOrderId = id
     return json(o)
@@ -62,13 +63,26 @@ async function handle(route) {
     const o = db.orders.find((x) => x.receipt_code === body.p_code)
     if (!o) return json(null)
     const c = db.customers.find((x) => x.id === o.customer_id)
-    return json({ shop: db.shop.name, is_demo: true, tag: o.tag, status: o.status, expected_date: o.expected_date, created_at: o.created_at, ready_at: o.ready_at, collected_at: o.collected_at, returned_count: o.returned_count, customer_first_name: c.name.split(' ')[0], customer_ack: o.customer_ack, customer_ack_note: o.customer_ack_note, customer_ack_at: o.customer_ack_at, items: o.items, photos: o.photos, notes: [] })
+    return json({ shop: db.shop.name, is_demo: true, order_no: o.order_no, pickup_ack: o.pickup_ack, pickup_ack_note: o.pickup_ack_note, pickup_ack_at: o.pickup_ack_at, issue_resolved_at: o.issue_resolved_at, status: o.status, expected_date: o.expected_date, created_at: o.created_at, ready_at: o.ready_at, collected_at: o.collected_at, returned_count: o.returned_count, customer_first_name: c.name.split(' ')[0], customer_ack: o.customer_ack, customer_ack_note: o.customer_ack_note, customer_ack_at: o.customer_ack_at, items: o.items, photos: o.photos, notes: db.notes.filter((n) => n.order_id === o.id).map(({ body, created_at }) => ({ body, created_at })) })
   }
   if (p === '/rest/v1/rpc/ack_receipt') {
     const o = db.orders.find((x) => x.receipt_code === body.p_code)
     if (!o || o.customer_ack) return json(false)
     Object.assign(o, { customer_ack: body.p_ack, customer_ack_note: body.p_note || null, customer_ack_at: new Date().toISOString() })
     return json(true)
+  }
+  if (p === '/rest/v1/rpc/ack_pickup') {
+    const o = db.orders.find((x) => x.receipt_code === body.p_code)
+    if (!o || o.status !== 'collected' || o.pickup_ack) return json(false)
+    Object.assign(o, { pickup_ack: body.p_ack, pickup_ack_note: body.p_note || null, pickup_ack_at: new Date().toISOString() })
+    if (body.p_ack === 'issue') o.issue_resolved_at = null
+    return json(true)
+  }
+  if (p === '/rest/v1/rpc/resolve_issue') {
+    const o = db.orders.find((x) => x.id === body.p_order)
+    db.notes.push({ id: 'n' + ++seq, order_id: o.id, body: body.p_note, created_at: new Date().toISOString() })
+    o.issue_resolved_at = new Date().toISOString()
+    return json(o)
   }
   if (p === '/rest/v1/shops') {
     if (req.method() === 'POST') { db.shop = { id: 's1', name: body.name, is_demo: false }; return json(null, 201) }
@@ -135,6 +149,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   check(await page.getByText('Needs: customer, at least 1 item, bundle photo').isVisible(), 'Tells the launderer what is missing')
   check((await page.locator('.big-num').first().textContent()) === '#1', 'Tag is pre-filled with the lowest free number (#1)')
   await page.getByRole('button', { name: '+ Add new customer' }).click()
+  check(await page.getByPlaceholder('Name *').isVisible() && await page.getByPlaceholder('Phone number *').isVisible() && await page.getByPlaceholder('Room (optional)').isVisible(), 'Required fields have a star, room says optional')
   await page.getByPlaceholder('Name').fill('Meera Iyer')
   await page.getByPlaceholder('Room').fill('C-310')
   await page.getByPlaceholder('Phone number').fill('12345')
@@ -153,8 +168,14 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   await page.getByRole('button', { name: /Already damaged/ }).click()
   await page.getByRole('button', { name: 'Shirt damaged +' }).click()
   check(await page.getByText('Close-up photo').isVisible(), 'Marking damage offers a close-up photo')
-  await page.getByRole('button', { name: '2 days' }).click()
-  check(await send.isEnabled(), 'Send button turns on once everything is there')
+  check(await page.getByPlaceholder('Room (optional)').count() === 0, 'Customer form closed after saving')
+  await page.getByRole('button', { name: 'Pick date' }).click()
+  check(await send.isDisabled(), 'Custom ready-by needs a date before sending')
+  const pick = new Date(Date.now() + 5 * 864e5)
+  const pickIso = `${pick.getFullYear()}-${String(pick.getMonth() + 1).padStart(2, '0')}-${String(pick.getDate()).padStart(2, '0')}`
+  await page.getByLabel('Pick date', { exact: true }).and(page.locator('input')).fill(pickIso)
+  const pickLabel = pick.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
+  check(await send.isEnabled(), 'Send button turns on once everything is there (custom date picked)')
   await shot('02-new-order-filled')
   const t0 = Date.now()
   await send.click()
@@ -163,22 +184,43 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   const wa1 = page.getByRole('link', { name: /Open WhatsApp/ })
   const href1 = await waHref(wa1)
   check(href1.startsWith('https://wa.me/919876543210?text='), 'Receipt WhatsApp goes to the customer number with +91', href1.slice(0, 40))
-  check(/Hi Meera, Hostel Laundry \(Demo\) received your clothes: tag 1, 5 items\. Expected: .+\. Check the photo and count here: http.+\/r\/code/.test(href1), 'Receipt message has name, tag, count, date and link', href1.split('text=')[1])
+  check(/Hi Meera, Hostel Laundry \(Demo\) received your clothes: order #1005, 5 items\. Expected ready: .+\. Check the photo and count here: http.+\/r\/code/.test(href1), 'Receipt message has name, order number, count, date and link', href1.split('text=')[1])
+  check(href1.includes(`Expected ready: ${pickLabel}.`), 'Receipt message carries the custom ready-by date', pickLabel)
+  check(!/tag/i.test(href1.split('text=')[1]), 'Customer message does not mention the shelf tag')
   check(await page.getByText('Message that will be sent').isVisible(), 'Message preview is shown before opening WhatsApp')
   await page.getByRole('button', { name: 'Copy receipt link' }).click()
   check(await page.getByRole('button', { name: /Copied/ }).isVisible(), 'Copy link confirms it was copied')
   const receiptLink = href1.match(/(http\S+\/r\/\S+)$/)[1]
   await shot('03-sent')
 
+  // Customer opens the receipt and reports a drop-off problem.
+  const rp = await ctx.newPage()
+  await rp.goto(receiptLink.replace(/^https?:\/\/[^/]+/, base))
+  await rp.getByText('Laundry receipt from').waitFor()
+  check(await rp.getByText('#1005', { exact: true }).isVisible(), 'Receipt opens from the link and shows the order number')
+  check(!/\btag\b/i.test(await rp.locator('main').innerText()), 'Receipt does not show the shelf tag')
+  check(await rp.getByText('1 already damaged').isVisible(), 'Receipt shows damage noted at drop-off')
+  await rp.getByRole('button', { name: "Something's wrong" }).click()
+  check(await rp.getByRole('button', { name: 'Send' }).isDisabled(), 'Customer must say what is wrong before sending')
+  await rp.getByRole('textbox').fill('I gave 3 pants, not 2.')
+  await rp.getByRole('button', { name: 'Send' }).click()
+  await rp.getByText('You reported a problem at drop-off').waitFor()
+  check(await rp.getByText('“I gave 3 pants, not 2.”').isVisible(), 'Customer can report a problem with a note')
+  check(await rp.getByRole('button', { name: 'Looks right' }).count() === 0, 'Customer cannot answer twice')
+  check(await rp.getByText('Waiting for Hostel Laundry (Demo) to reply').isVisible(), 'Receipt tells the customer a reply is pending')
+  await rp.screenshot({ path: `${out}/07a-receipt-dropoff-issue.png`, fullPage: true })
+
   // 3. Detail -> ready -> hand over with mismatch
   await page.getByRole('button', { name: 'Done' }).click()
   await page.getByText('Locked record').waitFor()
   check(await page.getByText('Shirt × 3').isVisible() && await page.getByText('1 damaged').isVisible(), 'Order shows items and damage')
+  check(await page.getByText('Order #1005').isVisible(), 'Launderer sees the order number next to the tag')
+  check(await page.getByText('Customer reported a problem').isVisible(), 'Launderer sees the open problem on the order')
   await page.getByRole('button', { name: 'Mark ready' }).click()
   const wa2 = page.getByRole('link', { name: /Send ready message/ })
   await wa2.waitFor()
   const href2 = await waHref(wa2)
-  check(href2 === 'https://wa.me/919876543210?text=Hi Meera, your clothes (tag 1, 5 items) are ready for pickup at Hostel Laundry (Demo).', 'Ready message is correct', href2)
+  check(href2 === 'https://wa.me/919876543210?text=Hi Meera, your clothes (order #1005, 5 items) are ready for pickup at Hostel Laundry (Demo).', 'Ready message is correct', href2)
   await shot('04-ready')
   await page.getByRole('button', { name: 'Hand over' }).click()
   await page.getByText('How many items are you handing back?').waitFor()
@@ -186,6 +228,12 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   check(await page.getByRole('dialog').getByText('Count mismatch: 4/5').isVisible(), 'Handing back fewer items warns before confirming')
   await shot('05-handover')
   await page.getByRole('button', { name: 'Confirm hand over' }).click()
+  await page.getByRole('dialog', { name: 'Handed over' }).waitFor()
+  const wa3 = page.getByRole('dialog').getByRole('link', { name: /Send pickup message/ })
+  const href3 = await waHref(wa3)
+  check(/^https:\/\/wa\.me\/919876543210\?text=Hi Meera, you collected order #1005 from Hostel Laundry \(Demo\): 4 of 5 items handed back\. Got everything\? Please confirm here: http.+\/r\/code/.test(href3), 'After hand over, a pickup message asks the customer to confirm', href3)
+  await shot('05a-pickup-message')
+  await page.getByRole('button', { name: 'Done' }).click()
   await page.getByRole('dialog').waitFor({ state: 'detached' })
   check(await page.getByText('4 returned').waitFor({ timeout: 4000 }).then(() => true, () => false), 'Timeline records the returned count')
   check(await page.getByText('Count mismatch: 4/5').isVisible(), 'Order is flagged as a count mismatch')
@@ -222,25 +270,49 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   await page.getByText('Rohan Gupta').waitFor()
   check((await page.locator('main, body').getByRole('button').filter({ hasText: /Tag/ }).count()) === 1, 'Search by tag finds exactly that order')
   await page.getByRole('searchbox').fill('999')
-  check(await page.getByText('No order with that tag or name.').isVisible(), 'Unknown tag says nothing was found')
+  check(await page.getByText('No order with that tag, number or name.').isVisible(), 'Unknown tag says nothing was found')
 
-  // 7. Customer receipt page (no login)
-  const rp = await ctx.newPage()
-  await rp.goto(receiptLink.replace(/^https?:\/\/[^/]+/, base))
-  await rp.getByText('Laundry receipt from').waitFor()
-  check(await rp.getByText('#1', { exact: true }).isVisible(), 'Receipt opens from the link and shows the tag')
-  check(await rp.getByText('1 already damaged').isVisible(), 'Receipt shows damage noted at drop-off')
+  // 7. Pickup problem -> launderer answers -> customer sees it resolved
+  await rp.reload()
+  await rp.getByText('Did you get all 5 items back?').waitFor()
   check(await rp.getByText('4 of 5 items returned.').isVisible(), 'Receipt shows the pickup count')
-  await rp.getByRole('button', { name: "Something's wrong" }).click()
-  await rp.getByRole('textbox').fill('I gave 3 pants, not 2.')
+  await rp.getByRole('button', { name: "Something's missing" }).click()
+  await rp.getByRole('textbox').fill('One pant is missing.')
   await rp.getByRole('button', { name: 'Send' }).click()
-  await rp.getByText('You reported a problem').waitFor()
-  check(await rp.getByText('“I gave 3 pants, not 2.”').isVisible(), 'Customer can report a problem with a note')
-  check(await rp.getByRole('button', { name: 'Looks right' }).count() === 0, 'Customer cannot answer twice')
-  await rp.screenshot({ path: `${out}/07-receipt.png`, fullPage: true })
-  await page.goto(base + '/orders/' + lastOrderId)
-  await page.getByText('Customer said').waitFor()
-  check(await page.getByText('Something is wrong').isVisible(), 'Launderer sees the customer report on the order')
+  await rp.getByText('You reported a problem at pickup').waitFor()
+  check(await rp.getByRole('button', { name: 'Got everything' }).count() === 0, 'Pickup can be confirmed only once')
+  await rp.screenshot({ path: `${out}/07b-receipt-pickup-issue.png`, fullPage: true })
+
+  await page.goto(base + '/')
+  const banner = page.getByRole('button', { name: /1 customer problem to answer/ })
+  await banner.waitFor({ timeout: 4000 }).catch(() => {})
+  check(await banner.isVisible(), 'Home shows how many customer problems need an answer')
+  await shot('01b-home-problem')
+  await banner.click()
+  await page.getByText('Meera Iyer').waitFor()
+  check(await page.getByText('Problem to answer').isVisible(), 'Problems filter lists the order with a badge')
+  await page.getByRole('button', { name: /Meera Iyer/ }).click()
+  await page.getByText('Customer reported a problem').waitFor()
+  check(await page.getByText('“I gave 3 pants, not 2.”').first().isVisible() && await page.getByText('“One pant is missing.”').first().isVisible(), 'Both reports (drop-off and pickup) are shown together')
+  const resolveBtn = page.getByRole('button', { name: 'Save & mark resolved' })
+  check(await resolveBtn.isDisabled(), 'Cannot mark resolved without writing what was done')
+  await page.getByLabel('What did you do about it? The customer will see this.').fill('Found your pant on the drying line. Kept it aside for you.')
+  await resolveBtn.click()
+  const wa4 = page.getByRole('link', { name: /Send update on WhatsApp/ })
+  await wa4.waitFor()
+  check((await waHref(wa4)).startsWith('https://wa.me/919876543210?text=Hi Meera, about your order #1005 at Hostel Laundry (Demo): Found your pant on the drying line. Kept it aside for you. Details: http'), 'Answer goes to the customer on WhatsApp with the receipt link', await waHref(wa4))
+  check(await page.getByText('Customer reported a problem').count() === 0, 'Problem is closed once answered')
+  await shot('09-resolved')
+  await rp.reload()
+  await rp.getByText('Hostel Laundry (Demo) resolved this').waitFor()
+  check(await rp.getByText('Found your pant on the drying line. Kept it aside for you.').first().isVisible(), 'Customer sees the answer on the receipt')
+  await rp.screenshot({ path: `${out}/07c-receipt-resolved.png`, fullPage: true })
+
+  // Search by order number
+  await page.goto(base + '/search')
+  await page.getByRole('searchbox').fill('1005')
+  await page.getByText('Meera Iyer').waitFor()
+  check(true, 'Search by order number finds the order')
 
   // 8. Hindi
   await page.goto(base + '/new')

@@ -27,24 +27,38 @@ describe('send button', () => {
 })
 
 describe('WhatsApp messages', () => {
-  it('ready message has name, tag and count', () => {
-    const m = L.readyMessage({ shop: 'Hostel Laundry', firstName: 'Priya', tag: 47, count: 6 })
-    expect(m).toBe('Hi Priya, your clothes (tag 47, 6 items) are ready for pickup at Hostel Laundry.')
+  it('ready message has name, order number and count', () => {
+    const m = L.readyMessage({ shop: 'Hostel Laundry', firstName: 'Priya', orderNo: 1042, count: 6 })
+    expect(m).toBe('Hi Priya, your clothes (order #1042, 6 items) are ready for pickup at Hostel Laundry.')
   })
   it('uses singular for one item', () => {
-    expect(L.readyMessage({ shop: 'S', firstName: 'A', tag: 1, count: 1 })).toContain('1 item)')
+    expect(L.readyMessage({ shop: 'S', firstName: 'A', orderNo: 1001, count: 1 })).toContain('1 item)')
   })
   it('receipt message contains the receipt link', () => {
     const url = L.receiptUrl('https://app.example', 'abc123')
-    const m = L.receiptMessage({ shop: 'S', firstName: 'A', tag: 3, count: 5, url })
+    const m = L.receiptMessage({ shop: 'S', firstName: 'A', orderNo: 1003, count: 5, url })
     expect(m).toContain('https://app.example/r/abc123')
-    expect(m).toContain('tag 3, 5 items')
+    expect(m).toContain('order #1003, 5 items')
+  })
+  it('no customer message mentions the reusable tag', () => {
+    const args = { shop: 'S', firstName: 'A', tag: 7, orderNo: 1003, count: 5, returned: 5, days: 3, url: 'u', note: 'n' }
+    for (const f of [L.receiptMessage, L.readyMessage, L.reminderMessage, L.pickupMessage, L.resolvedMessage]) {
+      expect(f(args)).not.toMatch(/tag/i)
+    }
+  })
+  it('pickup message asks the customer to confirm the count', () => {
+    const m = L.pickupMessage({ shop: 'S', firstName: 'A', orderNo: 1003, returned: 4, count: 5, url: 'https://x/r/1' })
+    expect(m).toBe('Hi A, you collected order #1003 from S: 4 of 5 items handed back. Got everything? Please confirm here: https://x/r/1')
+  })
+  it('update message carries what the launderer did', () => {
+    const m = L.resolvedMessage({ shop: 'S', firstName: 'A', orderNo: 1003, note: 'Found your pant.', url: 'https://x/r/1' })
+    expect(m).toBe('Hi A, about your order #1003 at S: Found your pant. Details: https://x/r/1')
   })
   it('demo customers never get a real message: no number in the link', () => {
     expect(L.waLink('9810000003', 'hi')).toBe('https://wa.me/?text=hi')
   })
   it('reminder mentions how many days it has been ready', () => {
-    expect(L.reminderMessage({ shop: 'S', firstName: 'A', tag: 9, count: 4, days: 5 })).toContain('ready at S for 5 days')
+    expect(L.reminderMessage({ shop: 'S', firstName: 'A', orderNo: 1009, count: 4, days: 5 })).toContain('ready at S for 5 days')
   })
   it('link goes to the right number with India code', () => {
     const link = L.waLink('98765 43210', 'hi there')
@@ -69,6 +83,25 @@ describe('search', () => {
     expect(L.matchOrder({ tag: 147 }, '47')).toBe(false)
     expect(L.matchOrder({ tag: 47 }, '#47')).toBe(true)
   })
+  it('finds order by order number', () => expect(L.matchOrder({ tag: 2, order_no: 1042 }, '#1042')).toBe(true))
+})
+
+describe('problems to resolve', () => {
+  it('a drop-off problem is open until resolved', () => {
+    expect(L.hasOpenIssue({ customer_ack: 'issue' })).toBe(true)
+    expect(L.hasOpenIssue({ customer_ack: 'issue', issue_resolved_at: '2026-11-27T10:00:00Z' })).toBe(false)
+  })
+  it('a pickup problem counts too', () => expect(L.hasOpenIssue({ customer_ack: 'ok', pickup_ack: 'issue' })).toBe(true))
+  it('confirmed orders have no problem', () => expect(L.hasOpenIssue({ customer_ack: 'ok', pickup_ack: 'ok' })).toBe(false))
+})
+
+describe('custom ready-by date', () => {
+  const now = new Date('2026-11-27T12:00:00')
+  it('accepts a date later this month', () => expect(L.isValidExpected('2026-12-03', now)).toBe(true))
+  it('accepts today', () => expect(L.isValidExpected('2026-11-27', now)).toBe(true))
+  it('rejects a past date', () => expect(L.isValidExpected('2026-11-26', now)).toBe(false))
+  it('rejects more than 30 days ahead', () => expect(L.isValidExpected('2027-01-05', now)).toBe(false))
+  it('rejects an empty date', () => expect(L.isValidExpected('', now)).toBe(false))
 })
 
 describe('waiting 3+ days', () => {

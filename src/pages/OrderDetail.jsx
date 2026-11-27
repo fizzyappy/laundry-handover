@@ -2,8 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useLang } from '../lib/i18n.jsx'
 import { useSession } from '../lib/session.jsx'
-import { addNote, getOrder, handOver, markReady } from '../lib/data.js'
-import { DEMO_PHONES, daysSince, firstName, readyMessage, reminderMessage, publicOrigin, receiptUrl, totalItems, waLink } from '../lib/logic.js'
+import { addNote, getOrder, handOver, markReady, resolveIssue } from '../lib/data.js'
+import {
+  DEMO_PHONES, daysSince, firstName, hasOpenIssue, pickupMessage, publicOrigin, readyMessage, receiptUrl, reminderMessage,
+  resolvedMessage, totalItems, waLink,
+} from '../lib/logic.js'
 import { ErrorNote, ITEM_EMOJI, ITEM_TINT, Icon, Loading, MessagePreview, Screen, StatusPill, TopBar } from '../components/ui.jsx'
 
 const fmt = (iso, lang) =>
@@ -21,6 +24,9 @@ export default function OrderDetail() {
   const [note, setNote] = useState('')
   const [photo, setPhoto] = useState(0)
   const [copied, setCopied] = useState(false)
+  const [handed, setHanded] = useState(false) // hand-over just confirmed: offer the pickup message
+  const [answer, setAnswer] = useState('')
+  const [update, setUpdate] = useState(null) // text of the update just saved, to send on WhatsApp
 
   const load = useCallback(() => getOrder(id).then((x) => { setO(x); setReturned(totalItems(x.items)) }).catch(setError), [id])
   useEffect(() => { load() }, [load])
@@ -30,12 +36,22 @@ export default function OrderDetail() {
   const count = totalItems(o.items)
   const photos = [...o.photos].sort((a, b) => (a.kind === 'bundle' ? -1 : 1) - (b.kind === 'bundle' ? -1 : 1))
   const readyDays = o.ready_at ? daysSince(o.ready_at) : 0
-  const readyText = readyDays >= 2
-    ? reminderMessage({ shop: shop.name, firstName: firstName(o.customer.name), tag: o.tag, count, days: readyDays })
-    : readyMessage({ shop: shop.name, firstName: firstName(o.customer.name), tag: o.tag, count })
+  const who = { shop: shop.name, firstName: firstName(o.customer.name), orderNo: o.order_no, count }
+  const readyText = readyDays >= 2 ? reminderMessage({ ...who, days: readyDays }) : readyMessage(who)
   const readyWa = waLink(o.customer.phone, readyText)
   const demoPhone = DEMO_PHONES.has(o.customer.phone)
   const receiptWa = receiptUrl(publicOrigin(), o.receipt_code)
+  const pickupText = o.status === 'collected' ? pickupMessage({ ...who, returned: o.returned_count, url: receiptWa }) : ''
+  const openIssue = hasOpenIssue(o)
+  const reports = [
+    o.customer_ack === 'issue' && [t.atDropoff, o.customer_ack_note, o.customer_ack_at],
+    o.pickup_ack === 'issue' && [t.atPickup, o.pickup_ack_note, o.pickup_ack_at],
+  ].filter(Boolean)
+  const ackLine = (ack, okText, issueText) => (
+    <span className={`font-bold ${ack === 'ok' ? 'text-[var(--color-good)]' : ack === 'issue' ? 'text-[var(--color-bad)]' : 'text-[var(--color-ink-3)]'}`}>
+      {ack === 'ok' ? `✓ ${okText}` : ack === 'issue' ? `! ${issueText}` : t.ackNone}
+    </span>
+  )
 
   async function act(fn) {
     setBusy(true)
@@ -63,9 +79,45 @@ export default function OrderDetail() {
 
         {/* Badges */}
         <div className="flex flex-wrap gap-2">
+          <span className="glass rounded-full px-3 py-1.5 text-[13px] font-bold">{t.orderNo} #{o.order_no}</span>
           <span className="glass rounded-full px-3 py-1.5 text-[13px] font-semibold text-[var(--color-ink-2)] flex items-center gap-1.5"><Icon.lock /> {t.locked}</span>
           {o.mismatch && <span className="rounded-full px-3 py-1.5 text-[13px] font-bold bg-red-50 text-[var(--color-bad)]">{t.mismatch}: {o.returned_count}/{count}</span>}
         </div>
+
+        {/* A problem the customer reported: answer it and close it */}
+        {openIssue && (
+          <div className="glass rounded-[26px] p-4 border-2 border-red-200" id="issue">
+            <div className="font-bold text-[var(--color-bad)] flex items-center gap-2"><Icon.alert /> {t.issueTitle}</div>
+            {reports.map(([when, text, at]) => (
+              <div key={when} className="rounded-2xl bg-white/80 p-3 mt-2">
+                <div className="text-xs text-[var(--color-ink-3)]">{when} · {fmt(at, lang)}</div>
+                <div>{text ? `“${text}”` : '—'}</div>
+              </div>
+            ))}
+            <label className="block text-sm font-semibold text-[var(--color-ink-2)] mt-3 mb-1" htmlFor="answer">{t.resolveHint}</label>
+            <textarea id="answer" className="field py-3 min-h-[80px]" maxLength={400} placeholder={t.resolvePlaceholder} value={answer} onChange={(e) => setAnswer(e.target.value)} />
+            <button type="button" className="btn btn-primary accent-grad w-full mt-2" disabled={!answer.trim() || busy}
+              onClick={() => act(async () => { await resolveIssue(o.id, answer); setUpdate(answer.trim()); setAnswer('') })}>
+              <Icon.check /> {t.resolve}
+            </button>
+          </div>
+        )}
+        {update && (
+          <div className="glass rounded-[26px] p-4 border-2 border-green-200">
+            <div className="font-bold text-[var(--color-good)]">✓ {t.resolved}</div>
+            {(() => {
+              const text = resolvedMessage({ ...who, note: update, url: receiptWa })
+              return (
+                <>
+                  <div className="mt-2"><MessagePreview text={text} demo={demoPhone} /></div>
+                  <a href={waLink(o.customer.phone, text)} target="_blank" rel="noopener" className="btn btn-primary w-full mt-3" style={{ background: '#25d366' }}>
+                    <Icon.whatsapp /> {t.sendUpdate}
+                  </a>
+                </>
+              )
+            })()}
+          </div>
+        )}
 
         {/* Customer */}
         <div className="glass rounded-[26px] p-4 flex items-center justify-between gap-3">
@@ -96,13 +148,29 @@ export default function OrderDetail() {
           </div>
         </div>
 
-        {/* Customer acknowledgement */}
+        {/* What the customer said, at both ends */}
         <div className="glass rounded-[26px] p-4">
-          <div className="text-sm text-[var(--color-ink-3)]">{t.customerSaid}</div>
-          <div className={`font-bold mt-1 ${o.customer_ack === 'ok' ? 'text-[var(--color-good)]' : o.customer_ack === 'issue' ? 'text-[var(--color-bad)]' : 'text-[var(--color-ink-3)]'}`}>
-            {o.customer_ack === 'ok' ? `✓ ${t.ackOk}` : o.customer_ack === 'issue' ? `! ${t.ackIssue}` : t.ackNone}
+          <div className="font-bold mb-2">{t.customerSaid}</div>
+          <div className="flex items-start justify-between gap-3">
+            <span className="text-sm text-[var(--color-ink-3)] pt-0.5">{t.atDropoff}</span>
+            <div className="text-right">
+              {ackLine(o.customer_ack, t.ackOk, t.ackIssue)}
+              {o.customer_ack_note && <p className="text-sm text-[var(--color-ink-2)]">“{o.customer_ack_note}”</p>}
+            </div>
           </div>
-          {o.customer_ack_note && <p className="mt-1 text-[var(--color-ink-2)]">“{o.customer_ack_note}”</p>}
+          {o.status === 'collected' && (
+            <div className="flex items-start justify-between gap-3 mt-2">
+              <span className="text-sm text-[var(--color-ink-3)] pt-0.5">{t.atPickup}</span>
+              <div className="text-right">
+                {ackLine(o.pickup_ack, t.pickupOk, t.pickupIssue)}
+                {o.pickup_ack_note && <p className="text-sm text-[var(--color-ink-2)]">“{o.pickup_ack_note}”</p>}
+              </div>
+            </div>
+          )}
+          {o.issue_resolved_at && <p className="mt-2 text-sm font-semibold text-[var(--color-good)]">✓ {t.resolved} · {fmt(o.issue_resolved_at, lang)}</p>}
+          {o.status === 'collected' && !o.pickup_ack && !handed && (
+            <a href={waLink(o.customer.phone, pickupText)} target="_blank" rel="noopener" className="btn btn-ghost w-full mt-3"><Icon.whatsapp /> {t.sendPickup}</a>
+          )}
           <button type="button" className="chip mt-3" onClick={() => { navigator.clipboard?.writeText(receiptWa); setCopied(true) }}>{copied ? `✓ ${t.copied}` : t.copyLink}</button>
         </div>
 
@@ -114,6 +182,7 @@ export default function OrderDetail() {
               [t.timeReceived, o.created_at],
               [t.timeReady, o.ready_at],
               [t.timeCollected, o.collected_at, o.returned_count != null ? `${o.returned_count} ${t.returned}` : null],
+              ...(o.issue_resolved_at ? [[t.resolved, o.issue_resolved_at]] : []),
             ].map(([label, at, extra]) => (
               <li key={label} className="flex items-center gap-3">
                 <span className={`w-3 h-3 rounded-full ${at ? 'accent-grad' : 'bg-[#d5e2ec]'}`} />
@@ -165,7 +234,21 @@ export default function OrderDetail() {
       )}
 
       {/* Hand-over sheet */}
-      {handing && (
+      {handing && handed && o.status === 'collected' && (
+        <div className="fixed inset-0 z-30 bg-[#0f1d2b]/40 flex items-end" role="dialog" aria-modal="true" aria-label={t.handedOver}>
+          <div className="sheet-bg w-full max-w-[480px] mx-auto rounded-t-[30px] p-5 pb-[max(20px,env(safe-area-inset-bottom))] min-h-0">
+            <div className="w-10 h-1.5 rounded-full bg-[#c8d7e3] mx-auto mb-4" />
+            <h2 className="text-xl font-extrabold flex items-center gap-2"><span className="text-[var(--color-good)]"><Icon.check /></span> {t.handedOver}</h2>
+            <p className="text-sm text-[var(--color-ink-3)] mt-1">{t.handedHint}</p>
+            <div className="mt-3"><MessagePreview text={pickupText} demo={demoPhone} /></div>
+            <a href={waLink(o.customer.phone, pickupText)} target="_blank" rel="noopener" className="btn btn-primary w-full min-h-[56px] mt-4 text-[17px]" style={{ background: '#25d366' }}>
+              <Icon.whatsapp /> {t.sendPickup}
+            </a>
+            <button type="button" className="btn btn-ghost w-full mt-2" onClick={() => { setHanding(false); setHanded(false) }}>{t.done}</button>
+          </div>
+        </div>
+      )}
+      {handing && !handed && (
         <div className="fixed inset-0 z-30 bg-[#0f1d2b]/40 flex items-end" role="dialog" aria-modal="true" aria-label={t.pickup} onClick={() => setHanding(false)}>
           <div className="sheet-bg w-full max-w-[480px] mx-auto rounded-t-[30px] p-5 pb-[max(20px,env(safe-area-inset-bottom))] min-h-0" onClick={(e) => e.stopPropagation()}>
             <div className="w-10 h-1.5 rounded-full bg-[#c8d7e3] mx-auto mb-4" />
@@ -186,7 +269,7 @@ export default function OrderDetail() {
               </div>
               {returned !== count && <p className="mt-2 text-sm font-semibold text-[var(--color-bad)]">{t.mismatch}: {returned}/{count}</p>}
             </div>
-            <button type="button" className="btn btn-primary accent-grad accent-glow w-full min-h-[56px] mt-4 text-[17px]" disabled={busy} onClick={() => act(async () => { await handOver(o.id, returned); setHanding(false) })}>
+            <button type="button" className="btn btn-primary accent-grad accent-glow w-full min-h-[56px] mt-4 text-[17px]" disabled={busy} onClick={() => act(async () => { await handOver(o.id, returned); setHanded(true) })}>
               {t.confirm}
             </button>
           </div>

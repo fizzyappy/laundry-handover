@@ -1,6 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useLang } from '../lib/i18n.jsx'
-import { totalItems, daysSince, isOverdue } from '../lib/logic.js'
+import { totalItems, daysSince, hasOpenIssue, isOverdue } from '../lib/logic.js'
 
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }
 export const Icon = {
@@ -118,13 +118,13 @@ export function OrderCard({ order, onClick, selected }) {
       <div className="min-w-0 flex-1">
         <div className="font-semibold truncate">{order.customer?.name}</div>
         <div className="text-sm text-[var(--color-ink-3)] truncate">
-          {count} {count === 1 ? t.item : t.items}
+          #{order.order_no} · {count} {count === 1 ? t.item : t.items}
           {order.customer?.room ? ` · ${order.customer.room}` : ''} · {t.daysAgo(daysSince(order.created_at))}
         </div>
         <div className="mt-1 flex flex-wrap gap-1.5">
           {order.mismatch && <span className="rounded-full px-2 py-0.5 text-[11px] font-bold bg-red-50 text-[var(--color-bad)]">{t.mismatch}</span>}
           {overdue && <span className="rounded-full px-2 py-0.5 text-[11px] font-bold bg-amber-50 text-[var(--color-warn)]">{t.overdue}</span>}
-          {order.customer_ack === 'issue' && <span className="rounded-full px-2 py-0.5 text-[11px] font-bold bg-red-50 text-[var(--color-bad)]">{t.ackIssue}</span>}
+          {hasOpenIssue(order) && <span className="rounded-full px-2 py-0.5 text-[11px] font-bold bg-red-50 text-[var(--color-bad)]">{t.issueOpen}</span>}
         </div>
       </div>
       <StatusPill status={order.status} />
