@@ -68,7 +68,7 @@ export default function Receipt() {
           </div>
           <div className="grid grid-cols-2 gap-3 mt-5">
             <div className="rounded-2xl bg-white/80 p-3">
-              <div className="text-xs text-[var(--color-ink-3)]">Handed over</div>
+              <div className="text-xs text-[var(--color-ink-3)]">Dropped off</div>
               <div className="font-bold">{fmt(r.created_at, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</div>
             </div>
             <div className="rounded-2xl bg-white/80 p-3">
@@ -111,9 +111,9 @@ export default function Receipt() {
               </div>
             ))}
           </div>
-          {dmg > 0 && <p className="text-sm text-[var(--color-ink-2)] mt-3">The launderer noted {dmg} item{dmg > 1 ? 's' : ''} as already damaged when handed over. See the close-up photo.</p>}
+          {dmg > 0 && <p className="text-sm text-[var(--color-ink-2)] mt-3">The launderer noted {dmg} item{dmg > 1 ? 's' : ''} as already damaged when dropped off.{photos.some((p) => p.kind === 'damage') ? ' See the close-up photo.' : ''}</p>}
           {r.status === 'collected' && r.returned_count != null && (
-            <p className="text-sm mt-3 font-semibold">{r.returned_count} of {count} items returned.</p>
+            <p className={`text-sm mt-3 font-semibold ${r.returned_count !== count ? 'text-[var(--color-bad)]' : 'text-[var(--color-good)]'}`}>{r.returned_count} of {count} items returned.</p>
           )}
         </section>
 

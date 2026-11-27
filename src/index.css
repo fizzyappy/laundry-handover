@@ -91,3 +91,5 @@ body {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+.sheet-bg { background: linear-gradient(180deg, #e3f1fb 0%, #f3f6fa 100%); box-shadow: 0 -10px 40px rgba(15,29,43,.15); }

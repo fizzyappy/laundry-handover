@@ -100,12 +100,17 @@ export function StatusPill({ status }) {
   return <span className={`status-${status} rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap`}>{t[status]}</span>
 }
 
-export function OrderCard({ order, onClick }) {
+export function OrderCard({ order, onClick, selected }) {
   const { t } = useLang()
   const count = totalItems(order.items ?? [])
   const overdue = isOverdue(order)
   return (
-    <button type="button" onClick={onClick} className="glass w-full text-left rounded-[22px] p-4 flex items-center gap-4 active:scale-[0.99] transition">
+    <button type="button" onClick={onClick} aria-pressed={selected ?? undefined} className={`glass w-full text-left rounded-[22px] p-4 flex items-center gap-4 active:scale-[0.99] transition ${selected ? 'ring-2 ring-[var(--color-accent)]' : ''}`}>
+      {selected !== undefined && (
+        <span className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center border-2 ${selected ? 'accent-grad border-transparent text-white' : 'border-[#b9cfe0] bg-white'}`} aria-hidden="true">
+          {selected && <Icon.check width="16" height="16" />}
+        </span>
+      )}
       <div className="w-14 h-14 shrink-0 rounded-2xl bg-[var(--color-sky-50)] border border-white flex flex-col items-center justify-center">
         <span className="text-[10px] font-semibold text-[var(--color-ink-3)] uppercase">{t.tag}</span>
         <span className="text-xl font-extrabold leading-none">{order.tag}</span>
@@ -147,11 +152,24 @@ export function ErrorNote({ error }) {
 
 export function friendlyError(error, t) {
   const msg = String(error?.message ?? error)
-  if (/orders_open_tag_unique/.test(msg)) return `${t.tag}: already used by an open order.`
-  if (/Invalid login credentials/i.test(msg)) return 'Phone number or PIN is wrong.'
-  if (/already registered/i.test(msg)) return 'A shop with this phone number already exists. Sign in instead.'
-  if (/customers_phone_per_shop/.test(msg)) return 'A customer with this phone number already exists.'
-  if (/Anonymous sign-ins are disabled/i.test(msg)) return 'Demo is off: turn on anonymous sign-ins in Supabase.'
+  if (/orders_open_tag_unique/.test(msg)) return t.errTagUsed
+  if (/Invalid login credentials/i.test(msg)) return t.errWrongPin
+  if (/already registered|already exists/i.test(msg) && !/customers/.test(msg)) return t.errShopExists
+  if (/customers_phone_per_shop/.test(msg)) return t.errCustomerExists
+  if (/Anonymous sign-ins are disabled/i.test(msg)) return t.errDemoOff
+  if (/Failed to fetch|NetworkError|network/i.test(msg)) return t.errNetwork
   if (/^[a-z].{3,120}$/.test(msg)) return msg
   return t.errorGeneric
+}
+
+// Shows the exact WhatsApp text before it is sent.
+export function MessagePreview({ text, demo }) {
+  const { t } = useLang()
+  return (
+    <div className="w-full text-left">
+      <div className="text-xs font-semibold text-[var(--color-ink-3)] mb-1">{t.messagePreview}</div>
+      <div className="rounded-[18px] rounded-tl-md bg-[#dcf8c6] px-4 py-3 text-[15px] leading-snug text-[#111b21] shadow-sm break-words">{text}</div>
+      {demo && <div className="text-xs text-[var(--color-ink-3)] mt-1">{t.demoWaNote}</div>}
+    </div>
+  )
 }

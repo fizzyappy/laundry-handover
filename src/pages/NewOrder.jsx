@@ -5,10 +5,10 @@ import { useSession } from '../lib/session.jsx'
 import { addCustomer, createOrder, listCustomers, openTags, uploadPhoto } from '../lib/data.js'
 import { compressImage } from '../lib/image.js'
 import {
-  ITEM_KINDS, canSend, expectedFromChip, firstName, isValidPhone, matchCustomer, nextFreeTag,
+  DEMO_PHONES, ITEM_KINDS, canSend, expectedFromChip, firstName, isValidPhone, matchCustomer, nextFreeTag,
   receiptMessage, receiptUrl, totalItems, waLink,
 } from '../lib/logic.js'
-import { ErrorNote, ITEM_EMOJI, ITEM_TINT, Icon, Screen, TopBar } from '../components/ui.jsx'
+import { ErrorNote, ITEM_EMOJI, ITEM_TINT, Icon, MessagePreview, Screen, TopBar } from '../components/ui.jsx'
 
 function Stepper({ value, onChange, min = 0, max = 99, label, size = 'md', hideValue = false }) {
   const b = size === 'lg' ? 'w-11 h-11 text-2xl' : 'w-10 h-10 text-xl'
@@ -59,13 +59,18 @@ export default function NewOrder() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [sent, setSent] = useState(null)
+  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     openTags().then((tags) => setTag(nextFreeTag(tags))).catch(setError)
     listCustomers().then(setCustomers).catch(setError)
   }, [])
 
-  const matches = useMemo(() => customers.filter((c) => matchCustomer(c, q)).slice(0, 4), [customers, q])
+  // Empty search shows the most recently added customers: most drop-offs are repeat customers.
+  const matches = useMemo(
+    () => (q.trim() ? customers.filter((c) => matchCustomer(c, q)) : [...customers].sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')))).slice(0, 4),
+    [customers, q],
+  )
   const items = ITEM_KINDS.filter((k) => qty[k] > 0).map((k) => ({ kind: k, qty: qty[k], damaged: Math.min(damaged[k], qty[k]) }))
   const count = totalItems(items)
   const ready = canSend({ customer, items, bundlePhoto: bundle, tag })
@@ -102,11 +107,8 @@ export default function NewOrder() {
       const order = await createOrder({ customerId: customer.id, tag, expected, items, photos })
       const url = receiptUrl(window.location.origin, order.receipt_code)
       const when = expected ? new Date(expected).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : null
-      setSent({
-        order,
-        url,
-        wa: waLink(customer.phone, receiptMessage({ shop: shop.name, firstName: firstName(customer.name), tag, count, url, expected: when })),
-      })
+      const text = receiptMessage({ shop: shop.name, firstName: firstName(customer.name), tag, count, url, expected: when })
+      setSent({ order, url, text, wa: waLink(customer.phone, text), demo: DEMO_PHONES.has(customer.phone) })
     } catch (e) {
       setError(e)
     } finally {
@@ -122,10 +124,11 @@ export default function NewOrder() {
           <h1 className="text-2xl font-extrabold mt-5">{t.sent}</h1>
           <p className="text-[var(--color-ink-2)] mt-2 max-w-xs">{t.sentHint}</p>
           <div className="glass rounded-[22px] px-5 py-3 mt-5 flex items-center gap-2 text-sm text-[var(--color-ink-2)]"><Icon.lock /> {t.tag} {sent.order.tag} · {count} {t.items}</div>
-          <a href={sent.wa} target="_blank" rel="noopener" className="btn btn-primary w-full max-w-sm mt-8 text-[17px] min-h-[56px]" style={{ background: '#25d366', boxShadow: '0 8px 22px rgba(37,211,102,.35)' }}>
+          <div className="w-full max-w-sm mt-6"><MessagePreview text={sent.text} demo={sent.demo} /></div>
+          <a href={sent.wa} target="_blank" rel="noopener" className="btn btn-primary w-full max-w-sm mt-5 text-[17px] min-h-[56px]" style={{ background: '#25d366', boxShadow: '0 8px 22px rgba(37,211,102,.35)' }}>
             <Icon.whatsapp /> {t.openWhatsApp}
           </a>
-          <button type="button" className="btn btn-ghost w-full max-w-sm mt-3" onClick={() => navigator.clipboard?.writeText(sent.url)}>{t.copyLink}</button>
+          <button type="button" className="btn btn-ghost w-full max-w-sm mt-3" onClick={() => { navigator.clipboard?.writeText(sent.url); setCopied(true) }}>{copied ? `✓ ${t.copied}` : t.copyLink}</button>
           <button type="button" className="btn btn-ghost w-full max-w-sm mt-3" onClick={() => nav(`/orders/${sent.order.id}`, { replace: true })}>{t.done}</button>
         </div>
       </Screen>
@@ -163,7 +166,7 @@ export default function NewOrder() {
                 <input className="field" placeholder={t.room} value={nc.room} onChange={(e) => setNc({ ...nc, room: e.target.value })} />
                 <input className="field" placeholder={t.phone} inputMode="numeric" value={nc.phone} onChange={(e) => setNc({ ...nc, phone: e.target.value })} />
               </div>
-              {nc.phone && !isValidPhone(nc.phone) && <p className="text-sm text-[var(--color-bad)]">10-digit mobile number</p>}
+              {nc.phone && !isValidPhone(nc.phone) && <p className="text-sm text-[var(--color-bad)]">{t.phoneHint}</p>}
               <div className="flex gap-2">
                 <button type="button" className="btn btn-ghost flex-1" onClick={() => setAdding(false)}>{t.cancel}</button>
                 <button type="button" className="btn btn-primary accent-grad flex-1" disabled={!nc.name.trim() || !isValidPhone(nc.phone)} onClick={saveCustomer}>{t.save}</button>
@@ -172,6 +175,7 @@ export default function NewOrder() {
           ) : (
             <div className="space-y-2">
               <input className="field" placeholder={t.findCustomer} value={q} onChange={(e) => setQ(e.target.value)} />
+              {!q.trim() && matches.length > 0 && <div className="text-xs font-semibold text-[var(--color-ink-3)] px-1">{t.recentCustomers}</div>}
               {matches.map((c) => (
                 <button key={c.id} type="button" onClick={() => setCustomer(c)} className="w-full flex items-center justify-between rounded-2xl bg-white/80 border border-white px-4 min-h-[52px] text-left">
                   <span className="font-semibold">{c.name}</span>

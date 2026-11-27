@@ -57,7 +57,7 @@ export async function openTags() {
 }
 
 export async function listCustomers() {
-  return check(await supabase.from('customers').select('id, name, room, phone').order('name'))
+  return check(await supabase.from('customers').select('id, name, room, phone, created_at').order('name'))
 }
 
 export async function addCustomer(shopId, { name, room, phone }) {
@@ -65,7 +65,7 @@ export async function addCustomer(shopId, { name, room, phone }) {
     await supabase
       .from('customers')
       .insert({ shop_id: shopId, name: name.trim(), room: room?.trim() || null, phone: normalizePhone(phone) })
-      .select('id, name, room, phone')
+      .select('id, name, room, phone, created_at')
       .single(),
   )
 }

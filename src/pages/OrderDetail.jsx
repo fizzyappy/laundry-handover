@@ -3,8 +3,8 @@ import { useParams } from 'react-router-dom'
 import { useLang } from '../lib/i18n.jsx'
 import { useSession } from '../lib/session.jsx'
 import { addNote, getOrder, handOver, markReady } from '../lib/data.js'
-import { firstName, readyMessage, receiptUrl, totalItems, waLink } from '../lib/logic.js'
-import { ErrorNote, ITEM_EMOJI, ITEM_TINT, Icon, Loading, Screen, StatusPill, TopBar } from '../components/ui.jsx'
+import { DEMO_PHONES, daysSince, firstName, readyMessage, reminderMessage, receiptUrl, totalItems, waLink } from '../lib/logic.js'
+import { ErrorNote, ITEM_EMOJI, ITEM_TINT, Icon, Loading, MessagePreview, Screen, StatusPill, TopBar } from '../components/ui.jsx'
 
 const fmt = (iso, lang) =>
   iso ? new Date(iso).toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : null
@@ -20,6 +20,7 @@ export default function OrderDetail() {
   const [returned, setReturned] = useState(0)
   const [note, setNote] = useState('')
   const [photo, setPhoto] = useState(0)
+  const [copied, setCopied] = useState(false)
 
   const load = useCallback(() => getOrder(id).then((x) => { setO(x); setReturned(totalItems(x.items)) }).catch(setError), [id])
   useEffect(() => { load() }, [load])
@@ -28,7 +29,12 @@ export default function OrderDetail() {
 
   const count = totalItems(o.items)
   const photos = [...o.photos].sort((a, b) => (a.kind === 'bundle' ? -1 : 1) - (b.kind === 'bundle' ? -1 : 1))
-  const readyWa = waLink(o.customer.phone, readyMessage({ shop: shop.name, firstName: firstName(o.customer.name), tag: o.tag, count }))
+  const readyDays = o.ready_at ? daysSince(o.ready_at) : 0
+  const readyText = readyDays >= 2
+    ? reminderMessage({ shop: shop.name, firstName: firstName(o.customer.name), tag: o.tag, count, days: readyDays })
+    : readyMessage({ shop: shop.name, firstName: firstName(o.customer.name), tag: o.tag, count })
+  const readyWa = waLink(o.customer.phone, readyText)
+  const demoPhone = DEMO_PHONES.has(o.customer.phone)
   const receiptWa = receiptUrl(window.location.origin, o.receipt_code)
 
   async function act(fn) {
@@ -40,7 +46,7 @@ export default function OrderDetail() {
   return (
     <Screen nav={false}>
       <TopBar title={`${t.tag} #${o.tag}`} right={<StatusPill status={o.status} />} />
-      <div className="px-4 space-y-3 pb-40">
+      <div className={`px-4 space-y-3 ${o.status === 'ready' ? 'pb-80' : 'pb-44'}`}>
         {/* Photos */}
         <div className="glass rounded-[26px] p-2">
           <img src={photos[photo]?.url} alt={t.bundlePhoto} className="w-full h-56 object-cover rounded-[20px] bg-white" />
@@ -97,7 +103,7 @@ export default function OrderDetail() {
             {o.customer_ack === 'ok' ? `✓ ${t.ackOk}` : o.customer_ack === 'issue' ? `! ${t.ackIssue}` : t.ackNone}
           </div>
           {o.customer_ack_note && <p className="mt-1 text-[var(--color-ink-2)]">“{o.customer_ack_note}”</p>}
-          <button type="button" className="chip mt-3" onClick={() => navigator.clipboard?.writeText(receiptWa)}>{t.copyLink}</button>
+          <button type="button" className="chip mt-3" onClick={() => { navigator.clipboard?.writeText(receiptWa); setCopied(true) }}>{copied ? `✓ ${t.copied}` : t.copyLink}</button>
         </div>
 
         {/* Timeline */}
@@ -146,8 +152,11 @@ export default function OrderDetail() {
               </button>
             )}
             {o.status === 'ready' && (
+              <div className="glass rounded-[22px] p-3"><MessagePreview text={readyText} demo={demoPhone} /></div>
+            )}
+            {o.status === 'ready' && (
               <a href={readyWa} target="_blank" rel="noopener" className="btn btn-primary w-full min-h-[56px] text-[17px]" style={{ background: '#25d366' }}>
-                <Icon.whatsapp /> {t.shareReady}
+                <Icon.whatsapp /> {readyDays >= 2 ? t.remind : t.shareReady}
               </a>
             )}
             <button type="button" className="btn btn-ghost w-full" disabled={busy} onClick={() => setHanding(true)}>{t.pickup}</button>
@@ -158,7 +167,7 @@ export default function OrderDetail() {
       {/* Hand-over sheet */}
       {handing && (
         <div className="fixed inset-0 z-30 bg-[#0f1d2b]/40 flex items-end" role="dialog" aria-modal="true" aria-label={t.pickup} onClick={() => setHanding(false)}>
-          <div className="app-bg w-full max-w-[480px] mx-auto rounded-t-[30px] p-5 pb-[max(20px,env(safe-area-inset-bottom))] min-h-0" onClick={(e) => e.stopPropagation()}>
+          <div className="sheet-bg w-full max-w-[480px] mx-auto rounded-t-[30px] p-5 pb-[max(20px,env(safe-area-inset-bottom))] min-h-0" onClick={(e) => e.stopPropagation()}>
             <div className="w-10 h-1.5 rounded-full bg-[#c8d7e3] mx-auto mb-4" />
             <h2 className="text-xl font-extrabold">{t.pickup} · #{o.tag}</h2>
             <img src={photos[0]?.url} alt={t.bundlePhoto} className="w-full h-40 object-cover rounded-[20px] mt-3" />

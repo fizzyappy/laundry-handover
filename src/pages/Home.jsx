@@ -16,6 +16,13 @@ export default function Home() {
   const [orders, setOrders] = useState(null)
   const [error, setError] = useState(null)
   const [day, setDay] = useState(isoDate(new Date()))
+  const [guide, setGuide] = useState(() => {
+    try { return localStorage.getItem('guideDone') !== '1' } catch { return true }
+  })
+  const closeGuide = () => {
+    setGuide(false)
+    try { localStorage.setItem('guideDone', '1') } catch { /* private mode */ }
+  }
 
   useEffect(() => {
     listOrders().then(setOrders).catch(setError)
@@ -68,6 +75,18 @@ export default function Home() {
         <div className="mx-4 mt-3 rounded-2xl bg-white/60 border border-white px-4 py-2 text-[13px] font-medium text-[var(--color-ink-2)]">{t.demoBanner}</div>
       )}
 
+      {shop?.is_demo && guide && (
+        <div className="glass mx-4 mt-3 rounded-[24px] p-4">
+          <div className="font-bold">{t.howToTitle}</div>
+          <ol className="mt-2 space-y-1.5 text-[14px] text-[var(--color-ink-2)] list-decimal pl-5">
+            <li>{t.howTo1}</li>
+            <li>{t.howTo2}</li>
+            <li>{t.howTo3}</li>
+          </ol>
+          <button type="button" className="chip mt-3" onClick={closeGuide}>{t.gotIt}</button>
+        </div>
+      )}
+
       <div className="text-center font-bold mt-5 text-[17px]">{monthLabel}</div>
       <div className="grid grid-cols-7 gap-1 px-3 mt-3" role="tablist" aria-label="Day">
         {week.map((d) => {
@@ -93,7 +112,7 @@ export default function Home() {
               <div className="font-semibold text-[var(--color-ink-2)]">{t.readyToCollect}</div>
               <div className="flex items-baseline gap-2 mt-2">
                 <span className="big-num">{stats.ready}</span>
-                <span className="text-[var(--color-ink-3)] font-medium">{t.orders} · {stats.readyItems} {t.items}</span>
+                <span className="text-[var(--color-ink-3)] font-medium">{stats.ready === 1 ? t.order : t.orders} · {stats.readyItems} {stats.readyItems === 1 ? t.item : t.items}</span>
               </div>
               <div className="mt-4 h-3.5 rounded-full bg-[repeating-linear-gradient(135deg,#e6eef5_0_6px,#f3f7fa_6px_12px)] overflow-hidden" aria-hidden="true">
                 <div className="h-full rounded-full accent-grad" style={{ width: `${Math.max(pct, stats.ready ? 8 : 0)}%` }} />
@@ -119,7 +138,9 @@ export default function Home() {
             </button>
 
             <div className="flex items-center justify-between pt-2">
-              <h2 className="font-bold text-[17px]">{t.recent}</h2>
+              <h2 className="font-bold text-[17px]">
+                {t.dropoffs} · {new Date(day + 'T12:00:00').toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short' })}
+              </h2>
               <button type="button" onClick={() => nav('/orders')} className="chip">{t.viewAll}</button>
             </div>
             {dayOrders.length === 0 && <p className="text-[var(--color-ink-3)] text-center py-6">{t.noOrders}</p>}

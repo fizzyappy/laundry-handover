@@ -40,6 +40,12 @@ describe('WhatsApp messages', () => {
     expect(m).toContain('https://app.example/r/abc123')
     expect(m).toContain('tag 3, 5 items')
   })
+  it('demo customers never get a real message: no number in the link', () => {
+    expect(L.waLink('9810000003', 'hi')).toBe('https://wa.me/?text=hi')
+  })
+  it('reminder mentions how many days it has been ready', () => {
+    expect(L.reminderMessage({ shop: 'S', firstName: 'A', tag: 9, count: 4, days: 5 })).toContain('ready at S for 5 days')
+  })
   it('link goes to the right number with India code', () => {
     const link = L.waLink('98765 43210', 'hi there')
     expect(link).toBe('https://wa.me/919876543210?text=hi%20there')

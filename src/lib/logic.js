@@ -31,8 +31,15 @@ export function canSend({ customer, items, bundlePhoto, tag }) {
 
 export const receiptUrl = (origin, code) => `${origin}/r/${code}`
 
+// Phone numbers of the seeded demo customers (see seed_demo_shop in schema.sql).
+// They may belong to real people, so demo messages never go to them:
+// WhatsApp opens with the text and lets the tester pick a chat (e.g. themselves).
+export const DEMO_PHONES = new Set(Array.from({ length: 8 }, (_, i) => `981000000${i + 1}`))
+
 export function waLink(phone, text) {
-  return `https://wa.me/91${normalizePhone(phone)}?text=${encodeURIComponent(text)}`
+  const p = normalizePhone(phone)
+  const to = p && !DEMO_PHONES.has(p) ? `91${p}` : ''
+  return `https://wa.me/${to}?text=${encodeURIComponent(text)}`
 }
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
@@ -44,6 +51,10 @@ export function receiptMessage({ shop, firstName, tag, count, url, expected }) {
 
 export function readyMessage({ shop, firstName, tag, count }) {
   return `Hi ${firstName}, your clothes (tag ${tag}, ${plural(count, 'item', 'items')}) are ready for pickup at ${shop}.`
+}
+
+export function reminderMessage({ shop, firstName, tag, count, days }) {
+  return `Hi ${firstName}, a reminder: your clothes (tag ${tag}, ${plural(count, 'item', 'items')}) have been ready at ${shop} for ${plural(days, 'day', 'days')}. Please collect them when you can.`
 }
 
 export const firstName = (name) => String(name ?? '').trim().split(/\s+/)[0] || 'there'
