@@ -60,6 +60,9 @@ describe('WhatsApp messages', () => {
   it('reminder mentions how many days it has been ready', () => {
     expect(L.reminderMessage({ shop: 'S', firstName: 'A', orderNo: 1009, count: 4, days: 5 })).toContain('ready at S for 5 days')
   })
+  it('SMS link goes to the same number with the same text', () =>
+    expect(L.smsLink('98765 43210', 'hi there')).toBe('sms:+919876543210?body=hi%20there'))
+  it('demo customers never get a real SMS either', () => expect(L.smsLink('9810000003', 'hi')).toBe('sms:?body=hi'))
   it('link goes to the right number with India code', () => {
     const link = L.waLink('98765 43210', 'hi there')
     expect(link).toBe('https://wa.me/919876543210?text=hi%20there')

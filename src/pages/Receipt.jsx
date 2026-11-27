@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { ackPickup, ackReceipt, getReceipt } from '../lib/data.js'
 import { totalItems, totalDamaged } from '../lib/logic.js'
-import { ITEM_EMOJI, ITEM_TINT, Icon, Loading } from '../components/ui.jsx'
+import { DamageThumbs, ITEM_EMOJI, ITEM_TINT, Icon, Loading, PhotoZoom } from '../components/ui.jsx'
 
 // Public page the customer opens from WhatsApp. English only, no login.
 const LABEL = { shirt: 'Shirt', pant: 'Pant', saree: 'Saree', bedsheet: 'Bedsheet', other: 'Other' }
@@ -62,6 +62,7 @@ export default function Receipt() {
   const { code } = useParams()
   const [r, setR] = useState(undefined)
   const [photo, setPhoto] = useState(0)
+  const [zoom, setZoom] = useState(null)
 
   const load = useCallback(() => getReceipt(code).then(setR).catch(() => setR(null)), [code])
   useEffect(() => { document.documentElement.lang = 'en'; load() }, [load])
@@ -80,7 +81,8 @@ export default function Receipt() {
 
   const count = totalItems(r.items)
   const dmg = totalDamaged(r.items)
-  const photos = [...r.photos].sort((a, b) => (a.kind === 'bundle' ? -1 : 1) - (b.kind === 'bundle' ? -1 : 1))
+  const photos = r.photos.filter((p) => p.kind === 'bundle')
+  const hasCloseUp = r.photos.some((p) => p.kind === 'damage')
   const st = STATUS[r.status]
   const lastNote = r.notes[r.notes.length - 1]
 
@@ -119,11 +121,13 @@ export default function Receipt() {
         </section>
 
         <section className="glass rounded-[26px] p-2">
-          <img src={photos[photo]?.url} alt="Photo of your clothes at drop-off" className="w-full h-60 object-cover rounded-[20px] bg-white" />
+          <button type="button" className="block w-full" onClick={() => setZoom(photos[photo]?.url)} aria-label="Enlarge photo">
+            <img src={photos[photo]?.url} alt="Photo of your clothes at drop-off" className="w-full h-60 object-cover rounded-[20px] bg-white" />
+          </button>
           {photos.length > 1 && (
             <div className="flex gap-2 mt-2 px-1">
               {photos.map((p, i) => (
-                <button key={i} type="button" onClick={() => setPhoto(i)} aria-label={p.kind === 'bundle' ? 'Bundle photo' : 'Damage close-up'} className={`w-14 h-14 rounded-xl overflow-hidden border-2 ${i === photo ? 'border-[var(--color-accent)]' : 'border-white'}`}>
+                <button key={i} type="button" onClick={() => setPhoto(i)} aria-label={`Bundle photo ${i + 1}`} className={`w-14 h-14 rounded-xl overflow-hidden border-2 ${i === photo ? 'border-[var(--color-accent)]' : 'border-white'}`}>
                   <img src={p.url} alt="" className="w-full h-full object-cover" />
                 </button>
               ))}
@@ -139,15 +143,18 @@ export default function Receipt() {
           </div>
           <div className="space-y-2">
             {r.items.map((i) => (
-              <div key={i.kind} className="rounded-2xl bg-white/80 px-3 py-2.5 flex items-center gap-3">
+              <div key={i.kind} className="rounded-2xl bg-white/80 px-3 py-2.5">
+              <div className="flex items-center gap-3">
                 <span className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: ITEM_TINT[i.kind] }} aria-hidden="true">{ITEM_EMOJI[i.kind]}</span>
                 <span className="flex-1 font-semibold">{LABEL[i.kind]}</span>
                 {i.damaged > 0 && <span className="text-xs font-bold text-[var(--color-warn)] bg-amber-50 rounded-full px-2 py-0.5">{i.damaged} already damaged</span>}
                 <span className="font-extrabold text-lg">× {i.qty}</span>
               </div>
+              <div className="pl-12"><DamageThumbs photos={r.photos} kind={i.kind} label={`${LABEL[i.kind]} damage close-up`} onOpen={setZoom} /></div>
+              </div>
             ))}
           </div>
-          {dmg > 0 && <p className="text-sm text-[var(--color-ink-2)] mt-3">The launderer noted {dmg} item{dmg > 1 ? 's' : ''} as already damaged when dropped off.{photos.some((p) => p.kind === 'damage') ? ' See the close-up photo.' : ''}</p>}
+          {dmg > 0 && <p className="text-sm text-[var(--color-ink-2)] mt-3">The launderer noted {dmg} item{dmg > 1 ? 's' : ''} as already damaged when dropped off.{hasCloseUp ? ' Tap the close-up next to the item to see it.' : ''}</p>}
           {r.status === 'collected' && r.returned_count != null && (
             <p className={`text-sm mt-3 font-semibold ${r.returned_count !== count ? 'text-[var(--color-bad)]' : 'text-[var(--color-good)]'}`}>{r.returned_count} of {count} items returned.</p>
           )}
@@ -204,6 +211,7 @@ export default function Receipt() {
         )}
 
       </main>
+      <PhotoZoom url={zoom} alt="Photo" onClose={() => setZoom(null)} />
     </div>
   )
 }

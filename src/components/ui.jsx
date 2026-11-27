@@ -1,6 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useLang } from '../lib/i18n.jsx'
-import { totalItems, daysSince, hasOpenIssue, isOverdue } from '../lib/logic.js'
+import { totalItems, daysSince, hasOpenIssue, isOverdue, smsLink } from '../lib/logic.js'
 
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }
 export const Icon = {
@@ -171,5 +171,41 @@ export function MessagePreview({ text, demo }) {
       <div className="rounded-[18px] rounded-tl-md bg-[#dcf8c6] px-4 py-3 text-[15px] leading-snug text-[#111b21] shadow-sm break-words">{text}</div>
       {demo && <div className="text-xs text-[var(--color-ink-3)] mt-1">{t.demoWaNote}</div>}
     </div>
+  )
+}
+
+// Tap a photo to see it full screen.
+export function PhotoZoom({ url, alt, onClose }) {
+  if (!url) return null
+  return (
+    <div className="fixed inset-0 z-40 bg-[#0f1d2b]/85 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={alt} onClick={onClose}>
+      <img src={url} alt={alt} className="max-w-full max-h-[85dvh] rounded-[20px] object-contain bg-white" />
+      <button type="button" className="absolute top-[max(16px,env(safe-area-inset-top))] right-4 w-11 h-11 rounded-full bg-white text-xl font-bold" aria-label="Close" onClick={onClose}>×</button>
+    </div>
+  )
+}
+
+// Damage close-ups shown with the item they belong to, not with the bundle photos.
+export function DamageThumbs({ photos, kind, label, onOpen }) {
+  const list = photos.filter((p) => p.kind === 'damage' && p.item_kind === kind)
+  if (!list.length) return null
+  return (
+    <div className="flex gap-2 mt-2">
+      {list.map((p, i) => (
+        <button key={i} type="button" onClick={() => onOpen(p.url)} aria-label={label} className="w-12 h-12 rounded-xl overflow-hidden border-2 border-amber-200 shrink-0">
+          <img src={p.url} alt="" className="w-full h-full object-cover" />
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// Smaller second option under each WhatsApp button, for customers not on WhatsApp.
+export function SmsLink({ phone, text, className = '' }) {
+  const { t } = useLang()
+  return (
+    <a href={smsLink(phone, text)} className={`flex items-center justify-center gap-1.5 min-h-[40px] text-sm font-semibold text-[var(--color-ink-2)] underline underline-offset-4 ${className}`}>
+      {t.sendSms}
+    </a>
   )
 }

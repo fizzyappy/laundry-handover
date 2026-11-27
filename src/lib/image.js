@@ -1,6 +1,6 @@
-// Shrinks a camera photo to at most 1280px and ~200-400 KB JPEG before upload,
-// so it uploads fast on mobile data.
-export async function compressImage(file, maxSide = 1280, quality = 0.72) {
+// Shrinks a camera photo to at most 1080px, roughly 100-250 KB JPEG, before upload,
+// so it uploads fast on mobile data and the free 1 GB of storage lasts (thousands of photos).
+export async function compressImage(file, maxSide = 1080, quality = 0.7) {
   const bitmap = await createImageBitmap(file).catch(() => null)
   if (!bitmap) return file
   const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))

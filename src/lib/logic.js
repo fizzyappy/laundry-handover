@@ -52,6 +52,13 @@ export function waLink(phone, text) {
   return `https://wa.me/${to}?text=${encodeURIComponent(text)}`
 }
 
+// For customers without WhatsApp: the phone's own SMS app, same text.
+export function smsLink(phone, text) {
+  const p = normalizePhone(phone)
+  const to = p && !DEMO_PHONES.has(p) ? `+91${p}` : ''
+  return `sms:${to}?body=${encodeURIComponent(text)}`
+}
+
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
 
 // Customers see the permanent order number. The tag is reused every week,

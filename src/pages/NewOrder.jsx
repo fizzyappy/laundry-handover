@@ -8,7 +8,7 @@ import {
   DEMO_PHONES, ITEM_KINDS, canSend, expectedFromChip, firstName, isValidExpected, isValidPhone, isoDate, matchCustomer, nextFreeTag,
   publicOrigin, receiptMessage, receiptUrl, totalItems, waLink,
 } from '../lib/logic.js'
-import { ErrorNote, ITEM_EMOJI, ITEM_TINT, Icon, MessagePreview, Screen, TopBar } from '../components/ui.jsx'
+import { ErrorNote, ITEM_EMOJI, ITEM_TINT, Icon, MessagePreview, Screen, SmsLink, TopBar } from '../components/ui.jsx'
 
 function Stepper({ value, onChange, min = 0, max = 99, label, size = 'md', hideValue = false }) {
   const b = size === 'lg' ? 'w-11 h-11 text-2xl' : 'w-10 h-10 text-xl'
@@ -21,11 +21,13 @@ function Stepper({ value, onChange, min = 0, max = 99, label, size = 'md', hideV
   )
 }
 
+const MAX_BUNDLE = 3
+
 function PhotoPick({ label, preview, onPick, big }) {
   const ref = useRef(null)
   return (
     <>
-      <input ref={ref} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => e.target.files?.[0] && onPick(e.target.files[0])} />
+      <input ref={ref} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onPick(f) }} />
       <button type="button" onClick={() => ref.current?.click()} className={`w-full rounded-[22px] border-2 border-dashed ${preview ? 'border-transparent' : 'border-[#b9d6ea]'} bg-white/70 overflow-hidden flex items-center justify-center ${big ? 'h-48' : 'h-28'}`}>
         {preview ? (
           <img src={preview} alt={label} className="w-full h-full object-cover" />
@@ -53,7 +55,7 @@ export default function NewOrder() {
   const [qty, setQty] = useState(Object.fromEntries(ITEM_KINDS.map((k) => [k, 0])))
   const [damaged, setDamaged] = useState(Object.fromEntries(ITEM_KINDS.map((k) => [k, 0])))
   const [showDamage, setShowDamage] = useState(false)
-  const [bundle, setBundle] = useState(null) // { blob, url }
+  const [bundles, setBundles] = useState([]) // [{ blob, url }], up to MAX_BUNDLE
   const [closeUps, setCloseUps] = useState({}) // kind -> { blob, url }
   const [chip, setChip] = useState('tomorrow')
   const [customDate, setCustomDate] = useState('')
@@ -76,8 +78,8 @@ export default function NewOrder() {
   const items = ITEM_KINDS.filter((k) => qty[k] > 0).map((k) => ({ kind: k, qty: qty[k], damaged: Math.min(damaged[k], qty[k]) }))
   const count = totalItems(items)
   const dateOk = chip !== 'custom' || isValidExpected(customDate)
-  const ready = canSend({ customer, items, bundlePhoto: bundle, tag }) && dateOk
-  const missing = [!customer && t.needCustomer, count === 0 && t.needItem, !bundle && t.needPhoto, !dateOk && t.expected].filter(Boolean)
+  const ready = canSend({ customer, items, bundlePhoto: bundles.length > 0, tag }) && dateOk
+  const missing = [!customer && t.needCustomer, count === 0 && t.needItem, !bundles.length && t.needPhoto, !dateOk && t.expected].filter(Boolean)
   const today = new Date()
   const maxDate = new Date(today)
   maxDate.setDate(today.getDate() + 30)
@@ -105,7 +107,8 @@ export default function NewOrder() {
     setBusy(true)
     setError(null)
     try {
-      const photos = [{ url: await uploadPhoto(shop.id, bundle.blob), kind: 'bundle' }]
+      const photos = []
+      for (const b of bundles) photos.push({ url: await uploadPhoto(shop.id, b.blob), kind: 'bundle' })
       for (const k of Object.keys(closeUps)) {
         if (damaged[k] > 0 && qty[k] > 0) photos.push({ url: await uploadPhoto(shop.id, closeUps[k].blob), kind: 'damage', item_kind: k })
       }
@@ -114,7 +117,7 @@ export default function NewOrder() {
       const url = receiptUrl(publicOrigin(), order.receipt_code)
       const when = expected ? new Date(expected + 'T12:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : null
       const text = receiptMessage({ shop: shop.name, firstName: firstName(customer.name), orderNo: order.order_no, count, url, expected: when })
-      setSent({ order, url, text, wa: waLink(customer.phone, text), demo: DEMO_PHONES.has(customer.phone) })
+      setSent({ order, url, text, phone: customer.phone, wa: waLink(customer.phone, text), demo: DEMO_PHONES.has(customer.phone) })
     } catch (e) {
       setError(e)
     } finally {
@@ -134,6 +137,7 @@ export default function NewOrder() {
           <a href={sent.wa} target="_blank" rel="noopener" className="btn btn-primary w-full max-w-sm mt-5 text-[17px] min-h-[56px]" style={{ background: '#25d366', boxShadow: '0 8px 22px rgba(37,211,102,.35)' }}>
             <Icon.whatsapp /> {t.openWhatsApp}
           </a>
+          <SmsLink phone={sent.phone} text={sent.text} className="w-full max-w-sm mt-1" />
           <button type="button" className="btn btn-ghost w-full max-w-sm mt-3" onClick={() => { navigator.clipboard?.writeText(sent.url); setCopied(true) }}>{copied ? `✓ ${t.copied}` : t.copyLink}</button>
           <button type="button" className="btn btn-ghost w-full max-w-sm mt-3" onClick={() => nav(`/orders/${sent.order.id}`, { replace: true })}>{t.done}</button>
         </div>
@@ -212,8 +216,26 @@ export default function NewOrder() {
 
         {/* Bundle photo */}
         <section className="glass rounded-[26px] p-4">
-          <div className="text-sm font-semibold text-[var(--color-ink-2)] mb-2">{t.bundlePhoto} *</div>
-          <PhotoPick big label={bundle ? t.retake : t.takePhoto} preview={bundle?.url} onPick={(f) => pick(f, setBundle)} />
+          <div className="flex items-baseline justify-between mb-2">
+            <span className="text-sm font-semibold text-[var(--color-ink-2)]">{t.bundlePhoto} *</span>
+            {bundles.length > 0 && <span className="text-xs text-[var(--color-ink-3)]">{bundles.length}/{MAX_BUNDLE}</span>}
+          </div>
+          {bundles.length === 0 ? (
+            <PhotoPick big label={t.takePhoto} onPick={(f) => pick(f, (v) => setBundles([v]))} />
+          ) : (
+            <div className="grid grid-cols-3 gap-2">
+              {bundles.map((b, i) => (
+                <div key={b.url} className="relative h-28 rounded-[18px] overflow-hidden bg-white">
+                  <img src={b.url} alt={`${t.bundlePhoto} ${i + 1}`} className="w-full h-full object-cover" />
+                  <button type="button" aria-label={`${t.remove} ${i + 1}`} onClick={() => setBundles((bs) => bs.filter((x) => x !== b))}
+                    className="absolute top-1 right-1 w-9 h-9 rounded-full bg-white/90 text-lg font-bold shadow">×</button>
+                </div>
+              ))}
+              {bundles.length < MAX_BUNDLE && (
+                <PhotoPick label={t.addPhoto} onPick={(f) => pick(f, (v) => setBundles((bs) => [...bs, v].slice(0, MAX_BUNDLE)))} />
+              )}
+            </div>
+          )}
         </section>
 
         {/* Damage */}

@@ -7,7 +7,7 @@ import {
   DEMO_PHONES, daysSince, firstName, hasOpenIssue, pickupMessage, publicOrigin, readyMessage, receiptUrl, reminderMessage,
   resolvedMessage, totalItems, waLink,
 } from '../lib/logic.js'
-import { ErrorNote, ITEM_EMOJI, ITEM_TINT, Icon, Loading, MessagePreview, Screen, StatusPill, TopBar } from '../components/ui.jsx'
+import { DamageThumbs, ErrorNote, ITEM_EMOJI, ITEM_TINT, Icon, Loading, MessagePreview, PhotoZoom, Screen, SmsLink, StatusPill, TopBar } from '../components/ui.jsx'
 
 const fmt = (iso, lang) =>
   iso ? new Date(iso).toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : null
@@ -23,6 +23,7 @@ export default function OrderDetail() {
   const [returned, setReturned] = useState(0)
   const [note, setNote] = useState('')
   const [photo, setPhoto] = useState(0)
+  const [zoom, setZoom] = useState(null)
   const [copied, setCopied] = useState(false)
   const [handed, setHanded] = useState(false) // hand-over just confirmed: offer the pickup message
   const [answer, setAnswer] = useState('')
@@ -34,7 +35,7 @@ export default function OrderDetail() {
   if (!o) return <Screen><TopBar title={t.tag} />{error ? <div className="px-4"><ErrorNote error={error} /></div> : <Loading />}</Screen>
 
   const count = totalItems(o.items)
-  const photos = [...o.photos].sort((a, b) => (a.kind === 'bundle' ? -1 : 1) - (b.kind === 'bundle' ? -1 : 1))
+  const photos = o.photos.filter((p) => p.kind === 'bundle')
   const readyDays = o.ready_at ? daysSince(o.ready_at) : 0
   const who = { shop: shop.name, firstName: firstName(o.customer.name), orderNo: o.order_no, count }
   const readyText = readyDays >= 2 ? reminderMessage({ ...who, days: readyDays }) : readyMessage(who)
@@ -62,14 +63,16 @@ export default function OrderDetail() {
   return (
     <Screen nav={false}>
       <TopBar title={`${t.tag} #${o.tag}`} right={<StatusPill status={o.status} />} />
-      <div className={`px-4 space-y-3 ${o.status === 'ready' ? 'pb-80' : 'pb-44'}`}>
+      <div className={`px-4 space-y-3 ${o.status === 'ready' ? 'pb-96' : 'pb-44'}`}>
         {/* Photos */}
         <div className="glass rounded-[26px] p-2">
-          <img src={photos[photo]?.url} alt={t.bundlePhoto} className="w-full h-56 object-cover rounded-[20px] bg-white" />
+          <button type="button" className="block w-full" onClick={() => setZoom(photos[photo]?.url)} aria-label={t.bundlePhoto}>
+            <img src={photos[photo]?.url} alt={t.bundlePhoto} className="w-full h-56 object-cover rounded-[20px] bg-white" />
+          </button>
           {photos.length > 1 && (
             <div className="flex gap-2 mt-2 px-1">
               {photos.map((p, i) => (
-                <button key={i} type="button" onClick={() => setPhoto(i)} aria-label={`${p.kind} ${i + 1}`} className={`w-14 h-14 rounded-xl overflow-hidden border-2 ${i === photo ? 'border-[var(--color-accent)]' : 'border-white'}`}>
+                <button key={i} type="button" onClick={() => setPhoto(i)} aria-label={`${t.bundlePhoto} ${i + 1}`} className={`w-14 h-14 rounded-xl overflow-hidden border-2 ${i === photo ? 'border-[var(--color-accent)]' : 'border-white'}`}>
                   <img src={p.url} alt="" className="w-full h-full object-cover" />
                 </button>
               ))}
@@ -113,6 +116,7 @@ export default function OrderDetail() {
                   <a href={waLink(o.customer.phone, text)} target="_blank" rel="noopener" className="btn btn-primary w-full mt-3" style={{ background: '#25d366' }}>
                     <Icon.whatsapp /> {t.sendUpdate}
                   </a>
+                  <SmsLink phone={o.customer.phone} text={text} />
                 </>
               )
             })()}
@@ -137,11 +141,12 @@ export default function OrderDetail() {
           </div>
           <div className="grid grid-cols-2 gap-2">
             {o.items.map((i) => (
-              <div key={i.kind} className="rounded-2xl bg-white/80 p-3 flex items-center gap-2">
+              <div key={i.kind} className="rounded-2xl bg-white/80 p-3 flex items-start gap-2">
                 <span className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: ITEM_TINT[i.kind] }} aria-hidden="true">{ITEM_EMOJI[i.kind]}</span>
                 <div>
                   <div className="font-semibold leading-tight">{t[i.kind]} × {i.qty}</div>
                   {i.damaged > 0 && <div className="text-xs font-bold text-[var(--color-warn)]">{i.damaged} {t.damaged}</div>}
+                  <DamageThumbs photos={o.photos} kind={i.kind} label={`${t[i.kind]} ${t.closeUp}`} onOpen={setZoom} />
                 </div>
               </div>
             ))}
@@ -228,10 +233,13 @@ export default function OrderDetail() {
                 <Icon.whatsapp /> {readyDays >= 2 ? t.remind : t.shareReady}
               </a>
             )}
+            {o.status === 'ready' && <SmsLink phone={o.customer.phone} text={readyText} className="-my-1" />}
             <button type="button" className="btn btn-ghost w-full" disabled={busy} onClick={() => setHanding(true)}>{t.pickup}</button>
           </div>
         </div>
       )}
+
+      <PhotoZoom url={zoom} alt={t.bundlePhoto} onClose={() => setZoom(null)} />
 
       {/* Hand-over sheet */}
       {handing && handed && o.status === 'collected' && (
@@ -244,6 +252,7 @@ export default function OrderDetail() {
             <a href={waLink(o.customer.phone, pickupText)} target="_blank" rel="noopener" className="btn btn-primary w-full min-h-[56px] mt-4 text-[17px]" style={{ background: '#25d366' }}>
               <Icon.whatsapp /> {t.sendPickup}
             </a>
+            <SmsLink phone={o.customer.phone} text={pickupText} />
             <button type="button" className="btn btn-ghost w-full mt-2" onClick={() => { setHanding(false); setHanded(false) }}>{t.done}</button>
           </div>
         </div>
