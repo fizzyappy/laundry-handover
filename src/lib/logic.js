@@ -31,6 +31,16 @@ export function canSend({ customer, items, bundlePhoto, tag }) {
 
 export const receiptUrl = (origin, code) => `${origin}/r/${code}`
 
+// Receipt links must always point at the public address. Vercel preview
+// addresses (…-git-main-….vercel.app) sit behind a Vercel login, so a
+// customer or evaluator could not open a receipt made there.
+export const PUBLIC_URL = 'https://laundry-handover.vercel.app'
+export function publicOrigin(loc = globalThis.location, configured = import.meta.env?.VITE_PUBLIC_URL) {
+  if (configured) return configured.replace(/\/$/, '')
+  if (loc?.hostname?.endsWith('.vercel.app')) return PUBLIC_URL
+  return loc?.origin ?? PUBLIC_URL
+}
+
 // Phone numbers of the seeded demo customers (see seed_demo_shop in schema.sql).
 // They may belong to real people, so demo messages never go to them:
 // WhatsApp opens with the text and lets the tester pick a chat (e.g. themselves).

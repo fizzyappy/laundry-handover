@@ -52,6 +52,13 @@ describe('WhatsApp messages', () => {
   })
 })
 
+describe('receipt link address', () => {
+  it('a Vercel preview address still makes public receipt links', () =>
+    expect(L.publicOrigin({ hostname: 'laundry-handover-git-main-x.vercel.app', origin: 'https://laundry-handover-git-main-x.vercel.app' }, '')).toBe('https://laundry-handover.vercel.app'))
+  it('local testing keeps its own address', () =>
+    expect(L.publicOrigin({ hostname: 'localhost', origin: 'http://localhost:5173' }, '')).toBe('http://localhost:5173'))
+})
+
 describe('search', () => {
   const c = { name: 'Priya Verma', room: 'B-204', phone: '9810000002' }
   it('finds customer by last phone digits', () => expect(L.matchCustomer(c, '0002')).toBe(true))

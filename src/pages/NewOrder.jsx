@@ -6,7 +6,7 @@ import { addCustomer, createOrder, listCustomers, openTags, uploadPhoto } from '
 import { compressImage } from '../lib/image.js'
 import {
   DEMO_PHONES, ITEM_KINDS, canSend, expectedFromChip, firstName, isValidPhone, matchCustomer, nextFreeTag,
-  receiptMessage, receiptUrl, totalItems, waLink,
+  publicOrigin, receiptMessage, receiptUrl, totalItems, waLink,
 } from '../lib/logic.js'
 import { ErrorNote, ITEM_EMOJI, ITEM_TINT, Icon, MessagePreview, Screen, TopBar } from '../components/ui.jsx'
 
@@ -105,7 +105,7 @@ export default function NewOrder() {
       }
       const expected = expectedFromChip(chip)
       const order = await createOrder({ customerId: customer.id, tag, expected, items, photos })
-      const url = receiptUrl(window.location.origin, order.receipt_code)
+      const url = receiptUrl(publicOrigin(), order.receipt_code)
       const when = expected ? new Date(expected).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : null
       const text = receiptMessage({ shop: shop.name, firstName: firstName(customer.name), tag, count, url, expected: when })
       setSent({ order, url, text, wa: waLink(customer.phone, text), demo: DEMO_PHONES.has(customer.phone) })

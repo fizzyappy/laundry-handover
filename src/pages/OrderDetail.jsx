@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom'
 import { useLang } from '../lib/i18n.jsx'
 import { useSession } from '../lib/session.jsx'
 import { addNote, getOrder, handOver, markReady } from '../lib/data.js'
-import { DEMO_PHONES, daysSince, firstName, readyMessage, reminderMessage, receiptUrl, totalItems, waLink } from '../lib/logic.js'
+import { DEMO_PHONES, daysSince, firstName, readyMessage, reminderMessage, publicOrigin, receiptUrl, totalItems, waLink } from '../lib/logic.js'
 import { ErrorNote, ITEM_EMOJI, ITEM_TINT, Icon, Loading, MessagePreview, Screen, StatusPill, TopBar } from '../components/ui.jsx'
 
 const fmt = (iso, lang) =>
@@ -35,7 +35,7 @@ export default function OrderDetail() {
     : readyMessage({ shop: shop.name, firstName: firstName(o.customer.name), tag: o.tag, count })
   const readyWa = waLink(o.customer.phone, readyText)
   const demoPhone = DEMO_PHONES.has(o.customer.phone)
-  const receiptWa = receiptUrl(window.location.origin, o.receipt_code)
+  const receiptWa = receiptUrl(publicOrigin(), o.receipt_code)
 
   async function act(fn) {
     setBusy(true)
