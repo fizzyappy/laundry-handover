@@ -15,11 +15,11 @@
 }
 
 html, body, #root { min-height: 100%; }
-html { font-size: 93.75%; background: #eef8fb; color: #033954; }
+html { font-size: 93.75%; background: #f7fcfd; color: #033954; }
 body {
   margin: 0;
   color: var(--color-ink);
-  background: #eef8fb;
+  background: #f7fcfd;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
@@ -28,9 +28,9 @@ body {
 .app-bg {
   min-height: 100dvh;
   background:
-    radial-gradient(120% 60% at 50% -10%, #c3edf7 0%, rgba(195,237,247,0) 60%),
-    radial-gradient(80% 50% at 100% 30%, #dcf3f9 0%, rgba(220,243,249,0) 70%),
-    linear-gradient(180deg, #d6f1f8 0%, #eef8fb 45%, #f4f7f8 100%);
+    radial-gradient(120% 55% at 50% -10%, #e3f6fb 0%, rgba(227,246,251,0) 60%),
+    radial-gradient(80% 50% at 100% 30%, #f0fafd 0%, rgba(240,250,253,0) 70%),
+    linear-gradient(180deg, #eef9fc 0%, #f7fcfd 45%, #fafcfc 100%);
 }
 
 /* Frosted white card */
@@ -97,22 +97,22 @@ body {
   @keyframes splash-logo { from { opacity: 0; } to { opacity: 1; } }
 }
 
-.sheet-bg { background: linear-gradient(180deg, #e1f4f9 0%, #f4f7f8 100%); box-shadow: 0 -10px 40px rgba(3,57,84,.15); }
+.sheet-bg { background: linear-gradient(180deg, #f1fafc 0%, #fafcfc 100%); box-shadow: 0 -10px 40px rgba(3,57,84,.15); }
 
 /* Laptop and desktop: show the app as a phone-width column, like on a phone. */
 .desktop-qr { display: none; }
 @media (min-width: 768px) {
   body {
     background:
-      radial-gradient(55% 45% at 12% 8%, rgba(13,173,210,.16) 0%, rgba(13,173,210,0) 70%),
-      radial-gradient(50% 45% at 92% 90%, rgba(13,173,210,.12) 0%, rgba(13,173,210,0) 70%),
-      linear-gradient(160deg, #eef9fc 0%, #e7f2f5 55%, #e9ebec 100%);
+      radial-gradient(55% 45% at 12% 8%, rgba(13,173,210,.06) 0%, rgba(13,173,210,0) 70%),
+      radial-gradient(50% 45% at 92% 90%, rgba(13,173,210,.05) 0%, rgba(13,173,210,0) 70%),
+      linear-gradient(160deg, #fafdfe 0%, #f6fafb 55%, #f4f6f7 100%);
     min-height: 100dvh;
   }
   .app-bg {
     max-width: 480px;
     margin: 0 auto;
-    box-shadow: 0 0 0 1px rgba(255,255,255,.9), 0 24px 70px rgba(3,57,84,.14);
+    box-shadow: 0 0 0 1px rgba(255,255,255,.9), 0 18px 50px rgba(3,57,84,.07);
   }
   .dock { left: 50%; right: auto; width: 480px; transform: translateX(-50%); }
   .desktop-qr { display: flex; position: fixed; left: 24px; bottom: 24px; z-index: 15; background: rgba(255,255,255,.92); }
@@ -146,7 +146,7 @@ body {
 .space-y-3 > .glass:nth-child(4), .space-y-2 > .glass:nth-child(4) { animation-delay: .15s; }
 .space-y-3 > .glass:nth-child(n+5), .space-y-2 > .glass:nth-child(n+5) { animation-delay: .2s; }
 
-.dock { animation: rise-in .45s var(--ease-out) .1s backwards; background: rgba(238,248,251,.97); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid rgba(3,57,84,.07); box-shadow: 0 -6px 18px rgba(3,57,84,.06); border-radius: 22px 22px 0 0; }
+.dock { animation: rise-in .45s var(--ease-out) .1s backwards; background: rgba(250,253,254,.97); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid rgba(3,57,84,.07); box-shadow: 0 -6px 18px rgba(3,57,84,.06); border-radius: 22px 22px 0 0; }
 .overlay-in { animation: fade-in .22s ease both; }
 .sheet-in { animation: sheet-up .38s var(--ease-out) both; }
 .logo-pop { animation: pop-in .5s var(--ease-out) both; }
@@ -163,8 +163,8 @@ button.glass:active, a.glass:active { transform: scale(.985); }
 /* The app has one (light) look. Declaring dark support with the same colours
    stops phone browsers (Chrome, Samsung Internet) from auto-darkening it. */
 @media (prefers-color-scheme: dark) {
-  html { background: #eef8fb; color: #033954; }
-  body { background: #eef8fb; color: var(--color-ink); }
+  html { background: #f7fcfd; color: #033954; }
+  body { background: #f7fcfd; color: var(--color-ink); }
 }
 
 /* Bottom bar: stays mounted, slides in and out as screens need it. */
@@ -174,7 +174,7 @@ button.glass:active, a.glass:active { transform: scale(.985); }
 
 /* Opening splash */
 .splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-  background: radial-gradient(120% 80% at 50% 30%, #f3fbfd 0%, #e7f7fc 55%, #d9f1f8 100%); transition: opacity .45s ease, transform .45s var(--ease-out); }
+  background: radial-gradient(120% 80% at 50% 30%, #ffffff 0%, #f5fbfd 55%, #eaf7fb 100%); transition: opacity .45s ease, transform .45s var(--ease-out); }
 .splash-out { opacity: 0; transform: scale(1.04); pointer-events: none; }
 .splash-logo { width: 112px; height: 112px; animation: splash-logo .8s var(--ease-out) both; filter: drop-shadow(0 6px 14px rgba(13,173,210,.2)); }
 .splash-name { margin: 0; font-size: 22px; font-weight: 800; color: var(--color-ink); animation: rise-in .5s var(--ease-out) .35s both; }

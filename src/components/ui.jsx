@@ -52,10 +52,7 @@ export function TopBar({ title, back = true, right }) {
           <Icon.back />
         </button>
       ) : <span className="w-11" />}
-      <h1 className="text-[17px] font-bold flex-1 min-w-0 flex items-center justify-center gap-2">
-        <img src="/logo.png" alt="" width="26" height="26" className="w-[26px] h-[26px] rounded-[8px] shrink-0" />
-        <span className="truncate">{title}</span>
-      </h1>
+      <h1 className="text-[17px] font-bold text-center flex-1 truncate">{title}</h1>
       {right ?? <span className="w-11" />}
     </header>
   )
