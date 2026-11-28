@@ -33,7 +33,7 @@ export default function SearchPage() {
       <div className="px-4 space-y-3">
         <label className="glass rounded-full flex items-center gap-3 px-4 h-14">
           <Icon.search className="text-[var(--color-ink-3)] shrink-0" />
-          <input autoFocus type="search" inputMode="search" className="flex-1 bg-transparent outline-none text-[16px] min-w-0" placeholder={t.searchPlaceholder} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t.searchPlaceholder} />
+          <input type="search" inputMode="search" className="flex-1 bg-transparent outline-none text-[16px] min-w-0" placeholder={t.searchPlaceholder} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t.searchPlaceholder} />
         </label>
         <ErrorNote error={error} />
         {q.trim() && results.length === 0 && <p className="text-center text-[var(--color-ink-3)] py-8">{t.noResults}</p>}
