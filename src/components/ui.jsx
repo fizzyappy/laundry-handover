@@ -1,4 +1,5 @@
-import { NavLink, useNavigate } from 'react-router-dom'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useLang } from '../lib/i18n.jsx'
 import { totalItems, daysSince, hasOpenIssue, isOverdue, smsLink } from '../lib/logic.js'
 
@@ -60,32 +61,53 @@ export function TopBar({ title, back = true, right }) {
 export function Screen({ children, nav = true }) {
   return (
     <div className="app-bg">
-      <div className={`mx-auto max-w-[480px] ${nav ? 'pb-32' : 'pb-10'}`}>{children}</div>
+      <div className={`page-enter mx-auto max-w-[480px] ${nav ? 'pb-32' : 'pb-10'}`}>{children}</div>
       {nav && <BottomNav />}
     </div>
   )
 }
 
+// Remembers where the bubble was, so it slides from the last tab to the new one.
+let lastBubbleX = null
+
 export function BottomNav() {
   const { t } = useLang()
+  const { pathname } = useLocation()
+  const bar = useRef(null)
+  const refs = useRef({})
+  const [x, setX] = useState(lastBubbleX)
+  const [animate, setAnimate] = useState(false)
+  const tabs = ['/', '/orders', '/search', '/shop']
+  const active = tabs.find((to) => (to === '/' ? pathname === '/' : pathname.startsWith(to)))
+
+  useLayoutEffect(() => {
+    const el = active && refs.current[active]
+    if (!el || !bar.current) { setX(null); return }
+    const nx = el.getBoundingClientRect().left - bar.current.getBoundingClientRect().left
+    if (lastBubbleX === null || lastBubbleX === nx) { setX(nx); lastBubbleX = nx; return }
+    setX(lastBubbleX) // start where it was on the previous screen…
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => { setAnimate(true); setX(nx); lastBubbleX = nx })) // …then glide
+    return () => cancelAnimationFrame(id)
+  }, [active])
+
   const item = (to, label, I) => (
     <NavLink
+      ref={(el) => { refs.current[to] = el }}
       to={to}
-      end
+      end={to === '/'}
       aria-label={label}
-      className={({ isActive }) =>
-        `w-12 h-12 rounded-full flex items-center justify-center ${isActive ? 'bg-white/90 text-[var(--color-ink)] shadow-inner' : 'text-[var(--color-ink-3)]'}`
-      }
+      className={({ isActive }) => `relative z-10 w-12 h-12 rounded-full flex items-center justify-center ${isActive ? 'text-[var(--color-ink)]' : 'text-[var(--color-ink-3)]'}`}
     >
       <I />
     </NavLink>
   )
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 flex justify-center pb-[max(14px,env(safe-area-inset-bottom))] pointer-events-none">
-      <div className="glass pointer-events-auto flex items-center gap-2 rounded-full px-3 py-2" style={{ background: 'rgba(225,242,247,.82)' }}>
+      <div ref={bar} className="glass relative pointer-events-auto flex items-center gap-2 rounded-full px-3 py-2" style={{ background: 'rgba(225,242,247,.82)' }}>
+        {x !== null && <span className="nav-bubble" aria-hidden="true" style={{ left: 0, transform: `translateX(${x}px)`, transition: animate ? undefined : 'none' }} />}
         {item('/', t.home, Icon.home)}
         {item('/orders', t.orders, Icon.list)}
-        <NavLink to="/new" aria-label={t.newOrder} className="accent-grad accent-glow w-16 h-16 -my-3 mx-1 rounded-full flex items-center justify-center text-white border-4 border-white/70">
+        <NavLink to="/new" aria-label={t.newOrder} className="relative z-10 accent-grad accent-glow w-16 h-16 -my-3 mx-1 rounded-full flex items-center justify-center text-white border-4 border-white/70 active:scale-95">
           <Icon.plus />
         </NavLink>
         {item('/search', t.search, Icon.search)}
@@ -178,7 +200,7 @@ export function MessagePreview({ text, demo }) {
 export function PhotoZoom({ url, alt, onClose }) {
   if (!url) return null
   return (
-    <div className="fixed inset-0 z-40 bg-[#033954]/85 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={alt} onClick={onClose}>
+    <div className="fixed inset-0 z-40 bg-[#033954]/85 flex items-center justify-center p-4 overlay-in" role="dialog" aria-modal="true" aria-label={alt} onClick={onClose}>
       <img src={url} alt={alt} className="max-w-full max-h-[85dvh] rounded-[20px] object-contain bg-white" />
       <button type="button" className="absolute top-[max(16px,env(safe-area-inset-top))] right-4 w-11 h-11 rounded-full bg-white text-xl font-bold" aria-label="Close" onClick={onClose}>×</button>
     </div>

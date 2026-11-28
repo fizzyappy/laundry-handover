@@ -242,8 +242,8 @@ export default function OrderDetail() {
 
       {/* Hand-over sheet */}
       {handing && handed && o.status === 'collected' && (
-        <div className="fixed inset-0 z-30 bg-[#033954]/40 flex items-end" role="dialog" aria-modal="true" aria-label={t.handedOver}>
-          <div className="sheet-bg w-full max-w-[480px] mx-auto rounded-t-[30px] p-5 pb-[max(20px,env(safe-area-inset-bottom))] min-h-0">
+        <div className="fixed inset-0 z-30 bg-[#033954]/40 flex items-end overlay-in" role="dialog" aria-modal="true" aria-label={t.handedOver}>
+          <div className="sheet-bg sheet-in w-full max-w-[480px] mx-auto rounded-t-[30px] p-5 pb-[max(20px,env(safe-area-inset-bottom))] min-h-0">
             <div className="w-10 h-1.5 rounded-full bg-[#c3dbe3] mx-auto mb-4" />
             <h2 className="text-xl font-extrabold flex items-center gap-2"><span className="text-[var(--color-good)]"><Icon.check /></span> {t.handedOver}</h2>
             <p className="text-sm text-[var(--color-ink-3)] mt-1">{t.handedHint}</p>
@@ -257,8 +257,8 @@ export default function OrderDetail() {
         </div>
       )}
       {handing && !handed && (
-        <div className="fixed inset-0 z-30 bg-[#033954]/40 flex items-end" role="dialog" aria-modal="true" aria-label={t.pickup} onClick={() => setHanding(false)}>
-          <div className="sheet-bg w-full max-w-[480px] mx-auto rounded-t-[30px] p-5 pb-[max(20px,env(safe-area-inset-bottom))] min-h-0" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-30 bg-[#033954]/40 flex items-end overlay-in" role="dialog" aria-modal="true" aria-label={t.pickup} onClick={() => setHanding(false)}>
+          <div className="sheet-bg sheet-in w-full max-w-[480px] mx-auto rounded-t-[30px] p-5 pb-[max(20px,env(safe-area-inset-bottom))] min-h-0" onClick={(e) => e.stopPropagation()}>
             <div className="w-10 h-1.5 rounded-full bg-[#c3dbe3] mx-auto mb-4" />
             <h2 className="text-xl font-extrabold">{t.pickup} · #{o.order_no}</h2>
             <img src={photos[0]?.url} alt={t.bundlePhoto} className="w-full h-40 object-cover rounded-[20px] mt-3" />

@@ -99,20 +99,55 @@ body {
 @media (min-width: 768px) {
   body {
     background:
-      radial-gradient(55% 45% at 12% 8%, rgba(13,173,210,.28) 0%, rgba(13,173,210,0) 70%),
-      radial-gradient(50% 45% at 92% 90%, rgba(13,173,210,.18) 0%, rgba(13,173,210,0) 70%),
-      linear-gradient(160deg, #04466a 0%, #033954 55%, #022c41 100%);
+      radial-gradient(55% 45% at 12% 8%, rgba(13,173,210,.16) 0%, rgba(13,173,210,0) 70%),
+      radial-gradient(50% 45% at 92% 90%, rgba(13,173,210,.12) 0%, rgba(13,173,210,0) 70%),
+      linear-gradient(160deg, #eef9fc 0%, #e7f2f5 55%, #e9ebec 100%);
     min-height: 100dvh;
   }
   .app-bg {
     max-width: 480px;
     margin: 0 auto;
-    box-shadow: 0 0 0 1px rgba(255,255,255,.15), 0 30px 80px rgba(0,0,0,.35);
+    box-shadow: 0 0 0 1px rgba(255,255,255,.9), 0 24px 70px rgba(3,57,84,.14);
   }
   .dock { left: 50%; right: auto; width: 480px; transform: translateX(-50%); }
-  .desktop-qr { display: flex; position: fixed; left: 24px; bottom: 24px; z-index: 15; background: #fff; }
+  .desktop-qr { display: flex; position: fixed; left: 24px; bottom: 24px; z-index: 15; background: rgba(255,255,255,.92); }
   .desktop-qr svg { width: 100%; height: 100%; display: block; }
 }
 @media (min-width: 768px) and (max-width: 1060px) {
   .desktop-qr { display: none; }   /* no room beside the column */
 }
+
+/* ---------- Motion: soft, quick, never in the way ---------- */
+:root { --ease-out: cubic-bezier(.2,.8,.2,1); }
+@keyframes rise-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes pop-in { from { opacity: 0; transform: scale(.86); } to { opacity: 1; transform: none; } }
+
+/* Each screen's blocks rise in one after another (fixed bars and sheets excluded,
+   because a moving parent would carry them along). */
+.page-enter > :not(.fixed) { animation: rise-in .42s var(--ease-out) backwards; }
+.page-enter > :not(.fixed):nth-child(2) { animation-delay: .04s; }
+.page-enter > :not(.fixed):nth-child(3) { animation-delay: .08s; }
+.page-enter > :not(.fixed):nth-child(4) { animation-delay: .12s; }
+.page-enter > :not(.fixed):nth-child(5) { animation-delay: .16s; }
+.page-enter > :not(.fixed):nth-child(n+6) { animation-delay: .2s; }
+/* Lists inside a screen: cards follow each other */
+.space-y-3 > .glass, .space-y-2 > .glass { animation: rise-in .4s var(--ease-out) backwards; }
+.space-y-3 > .glass:nth-child(2), .space-y-2 > .glass:nth-child(2) { animation-delay: .05s; }
+.space-y-3 > .glass:nth-child(3), .space-y-2 > .glass:nth-child(3) { animation-delay: .1s; }
+.space-y-3 > .glass:nth-child(4), .space-y-2 > .glass:nth-child(4) { animation-delay: .15s; }
+.space-y-3 > .glass:nth-child(n+5), .space-y-2 > .glass:nth-child(n+5) { animation-delay: .2s; }
+
+.dock { animation: rise-in .45s var(--ease-out) .1s backwards; }
+.overlay-in { animation: fade-in .22s ease both; }
+.sheet-in { animation: sheet-up .38s var(--ease-out) both; }
+.logo-pop { animation: pop-in .5s var(--ease-out) both; }
+
+/* Taps and state changes glide instead of jumping */
+.btn, .chip, .icon-btn, .glass, .field, a, button { transition: background-color .2s ease, color .2s ease, border-color .2s ease, box-shadow .25s ease, transform .15s ease, opacity .2s ease; }
+button.glass:active, a.glass:active { transform: scale(.985); }
+.chip:active, .icon-btn:active { transform: scale(.95); }
+
+/* Bottom bar: the white bubble slides to the active tab */
+.nav-bubble { position: absolute; top: 8px; width: 48px; height: 48px; border-radius: 999px; background: rgba(255,255,255,.95); box-shadow: inset 0 1px 3px rgba(3,57,84,.12), 0 2px 8px rgba(3,57,84,.08); transition: transform .38s var(--ease-out), opacity .2s ease; }

@@ -103,8 +103,8 @@ export default function Orders() {
       )}
 
       {queue && (
-        <div className="fixed inset-0 z-30 bg-[#033954]/40 flex items-end" role="dialog" aria-modal="true" aria-label={t.sendQueue}>
-          <div className="sheet-bg w-full max-w-[480px] mx-auto rounded-t-[30px] p-5 pb-[max(20px,env(safe-area-inset-bottom))] max-h-[85dvh] min-h-0 overflow-y-auto">
+        <div className="fixed inset-0 z-30 bg-[#033954]/40 flex items-end overlay-in" role="dialog" aria-modal="true" aria-label={t.sendQueue}>
+          <div className="sheet-bg sheet-in w-full max-w-[480px] mx-auto rounded-t-[30px] p-5 pb-[max(20px,env(safe-area-inset-bottom))] max-h-[85dvh] min-h-0 overflow-y-auto">
             <div className="w-10 h-1.5 rounded-full bg-[#c3dbe3] mx-auto mb-4" />
             <h2 className="text-xl font-extrabold">{t.sendQueue}</h2>
             <p className="text-sm text-[var(--color-ink-3)] mt-1">{t.sendQueueHint}</p>
