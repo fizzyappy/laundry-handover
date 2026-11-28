@@ -86,8 +86,9 @@ export function BottomNav() {
     const nx = el.getBoundingClientRect().left - bar.current.getBoundingClientRect().left
     if (lastBubbleX === null || lastBubbleX === nx) { setX(nx); lastBubbleX = nx; return }
     setX(lastBubbleX) // start where it was on the previous screen…
-    const id = requestAnimationFrame(() => requestAnimationFrame(() => { setAnimate(true); setX(nx); lastBubbleX = nx })) // …then glide
-    return () => cancelAnimationFrame(id)
+    lastBubbleX = nx
+    const id = setTimeout(() => { setAnimate(true); setX(nx) }, 30) // …then glide
+    return () => clearTimeout(id)
   }, [active])
 
   const item = (to, label, I) => (
