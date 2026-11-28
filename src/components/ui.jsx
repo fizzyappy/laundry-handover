@@ -33,7 +33,7 @@ export function LangToggle() {
           type="button"
           onClick={() => setLang(code)}
           aria-pressed={lang === code}
-          className={`min-w-[44px] h-9 rounded-full px-3 ${lang === code ? 'accent-grad text-white shadow' : 'text-[var(--color-ink-2)]'}`}
+          className={`min-w-[44px] h-[38px] rounded-full px-3 ${lang === code ? 'accent-grad text-white shadow' : 'text-[var(--color-ink-2)]'}`}
         >
           {label}
         </button>
@@ -52,7 +52,7 @@ export function TopBar({ title, back = true, right }) {
           <Icon.back />
         </button>
       ) : <span className="w-11" />}
-      <h1 className="text-[19px] font-bold text-center flex-1 truncate">{title}</h1>
+      <h1 className="text-[17px] font-bold text-center flex-1 truncate">{title}</h1>
       {right ?? <span className="w-11" />}
     </header>
   )
@@ -191,7 +191,7 @@ export function MessagePreview({ text, demo }) {
   return (
     <div className="w-full text-left">
       <div className="text-xs font-semibold text-[var(--color-ink-3)] mb-1">{t.messagePreview}</div>
-      <div className="rounded-[18px] rounded-tl-md bg-[#dcf8c6] px-4 py-3 text-[15px] leading-snug text-[#111b21] shadow-sm break-words">{text}</div>
+      <div className="rounded-[18px] rounded-tl-md bg-[#dcf8c6] px-4 py-3 text-[14px] leading-snug text-[#111b21] shadow-sm break-words">{text}</div>
       {demo && <div className="text-xs text-[var(--color-ink-3)] mt-1">{t.demoWaNote}</div>}
     </div>
   )

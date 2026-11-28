@@ -65,7 +65,7 @@ export default function Home() {
             {shop?.name?.[0]?.toUpperCase() ?? 'D'}
           </div>
           <div className="min-w-0">
-            <div className="text-[13px] text-[var(--color-ink-3)]">{t.goodDay}</div>
+            <div className="text-[12px] text-[var(--color-ink-3)]">{t.goodDay}</div>
             <div className="font-bold truncate">{shop?.name}</div>
           </div>
         </div>
@@ -73,13 +73,13 @@ export default function Home() {
       </header>
 
       {shop?.is_demo && (
-        <div className="mx-4 mt-3 rounded-2xl bg-white/60 border border-white px-4 py-2 text-[13px] font-medium text-[var(--color-ink-2)]">{t.demoBanner}</div>
+        <div className="mx-4 mt-3 rounded-2xl bg-white/60 border border-white px-4 py-2 text-[12px] font-medium text-[var(--color-ink-2)]">{t.demoBanner}</div>
       )}
 
       {shop?.is_demo && guide && (
         <div className="glass mx-4 mt-3 rounded-[24px] p-4">
           <div className="font-bold">{t.howToTitle}</div>
-          <ol className="mt-2 space-y-1.5 text-[14px] text-[var(--color-ink-2)] list-decimal pl-5">
+          <ol className="mt-2 space-y-1.5 text-[13px] text-[var(--color-ink-2)] list-decimal pl-5">
             <li>{t.howTo1}</li>
             <li>{t.howTo2}</li>
             <li>{t.howTo3}</li>
@@ -89,7 +89,7 @@ export default function Home() {
         </div>
       )}
 
-      <div className="text-center font-bold mt-5 text-[17px]">{monthLabel}</div>
+      <div className="text-center font-bold mt-5 text-[16px]">{monthLabel}</div>
       <div className="grid grid-cols-7 gap-1 px-3 mt-3" role="tablist" aria-label="Day">
         {week.map((d) => {
           const iso = isoDate(d)
@@ -97,8 +97,8 @@ export default function Home() {
           const n = dayCount(d)
           return (
             <button key={iso} type="button" role="tab" aria-selected={sel} onClick={() => setDay(iso)} className="flex flex-col items-center gap-1.5 py-1">
-              <span className="text-[12px] text-[var(--color-ink-3)] font-medium">{(lang === 'hi' ? DAY_HI : DAY_EN)[d.getDay()]}</span>
-              <span className={`w-11 h-11 rounded-full flex items-center justify-center text-[17px] font-semibold ${sel ? 'accent-grad accent-glow text-white' : 'text-[var(--color-ink-2)]'}`}>{d.getDate()}</span>
+              <span className="text-[11px] text-[var(--color-ink-3)] font-medium">{(lang === 'hi' ? DAY_HI : DAY_EN)[d.getDay()]}</span>
+              <span className={`w-11 h-11 rounded-full flex items-center justify-center text-[16px] font-semibold ${sel ? 'accent-grad accent-glow text-white' : 'text-[var(--color-ink-2)]'}`}>{d.getDate()}</span>
               <span className={`w-1.5 h-1.5 rounded-full ${n ? 'bg-[var(--color-accent)]' : 'bg-transparent'}`} />
             </button>
           )
@@ -137,8 +137,8 @@ export default function Home() {
                 ['overdue', t.overdue, stats.overdue, 'var(--color-warn)'],
               ].map(([f, label, n, color]) => (
                 <button key={f} type="button" onClick={() => nav(`/orders?f=${f}`)} className="glass rounded-[20px] p-3 text-left">
-                  <div className="text-[13px] font-semibold text-[var(--color-ink-2)] leading-tight min-h-[34px]">{label}</div>
-                  <div className="text-[28px] font-extrabold mt-1 leading-none">{n}</div>
+                  <div className="text-[12px] font-semibold text-[var(--color-ink-2)] leading-tight min-h-[34px]">{label}</div>
+                  <div className="text-[25px] font-extrabold mt-1 leading-none">{n}</div>
                   <div className="h-1.5 rounded-full mt-3" style={{ background: color, opacity: n ? 1 : 0.2 }} />
                 </button>
               ))}
@@ -149,7 +149,7 @@ export default function Home() {
             </button>
 
             <div className="flex items-center justify-between pt-2">
-              <h2 className="font-bold text-[17px]">
+              <h2 className="font-bold text-[16px]">
                 {t.dropoffs} · {new Date(day + 'T12:00:00').toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short' })}
               </h2>
               <button type="button" onClick={() => nav('/orders')} className="chip">{t.viewAll}</button>

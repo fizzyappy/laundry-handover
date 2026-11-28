@@ -15,6 +15,7 @@
 }
 
 html, body, #root { min-height: 100%; }
+html { font-size: 93.75%; }
 body {
   margin: 0;
   color: var(--color-ink);
@@ -67,7 +68,7 @@ body {
 .chip {
   min-height: 40px; padding: 0 16px; border-radius: 999px;
   display: inline-flex; align-items: center; gap: 6px;
-  font-weight: 600; font-size: 14px;
+  font-weight: 600; font-size: 13px;
   background: rgba(255,255,255,.8); border: 1px solid #d6e9ef; color: var(--color-ink-2);
 }
 .chip[aria-pressed="true"], .chip.on { color: #fff; border-color: transparent; background: linear-gradient(135deg, #12b3d8, #0ba3c6); box-shadow: 0 4px 12px rgba(13,173,210,.3); }
@@ -79,7 +80,7 @@ body {
 }
 .field:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px rgba(13,173,210,.18); }
 
-.big-num { font-size: 52px; line-height: 1; font-weight: 800; letter-spacing: -0.03em; }
+.big-num { font-size: 46px; line-height: 1; font-weight: 800; letter-spacing: -0.03em; }
 
 .status-received { background: #e7f7fc; color: #07799a; }
 .status-ready { background: #e3f7ea; color: #0f7a3e; }
@@ -141,7 +142,7 @@ body {
 .space-y-3 > .glass:nth-child(4), .space-y-2 > .glass:nth-child(4) { animation-delay: .15s; }
 .space-y-3 > .glass:nth-child(n+5), .space-y-2 > .glass:nth-child(n+5) { animation-delay: .2s; }
 
-.dock { animation: rise-in .45s var(--ease-out) .1s backwards; }
+.dock { animation: rise-in .45s var(--ease-out) .1s backwards; background: rgba(238,248,251,.97); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid rgba(3,57,84,.07); box-shadow: 0 -6px 18px rgba(3,57,84,.06); border-radius: 22px 22px 0 0; }
 .overlay-in { animation: fade-in .22s ease both; }
 .sheet-in { animation: sheet-up .38s var(--ease-out) both; }
 .logo-pop { animation: pop-in .5s var(--ease-out) both; }
@@ -153,3 +154,5 @@ button.glass:active, a.glass:active { transform: scale(.985); }
 
 /* Bottom bar: the white bubble slides to the active tab */
 .nav-bubble { position: absolute; top: 8px; width: 48px; height: 48px; border-radius: 999px; background: rgba(255,255,255,.95); box-shadow: inset 0 1px 3px rgba(3,57,84,.12), 0 2px 8px rgba(3,57,84,.08); transition: transform .38s var(--ease-out), opacity .2s ease; }
+/* Disabled main button stays solid so nothing behind it shows through */
+.btn-primary:disabled { opacity: 1; background: #a9dcea; color: #ffffff; box-shadow: none; }

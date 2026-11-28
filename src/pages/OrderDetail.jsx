@@ -82,8 +82,8 @@ export default function OrderDetail() {
 
         {/* Badges */}
         <div className="flex flex-wrap gap-2">
-          <span className="glass rounded-full px-3 py-1.5 text-[13px] font-semibold text-[var(--color-ink-2)] flex items-center gap-1.5"><Icon.lock /> {t.locked}</span>
-          {o.mismatch && <span className="rounded-full px-3 py-1.5 text-[13px] font-bold bg-red-50 text-[var(--color-bad)]">{t.mismatch}: {o.returned_count}/{count}</span>}
+          <span className="glass rounded-full px-3 py-1.5 text-[12px] font-semibold text-[var(--color-ink-2)] flex items-center gap-1.5"><Icon.lock /> {t.locked}</span>
+          {o.mismatch && <span className="rounded-full px-3 py-1.5 text-[12px] font-bold bg-red-50 text-[var(--color-bad)]">{t.mismatch}: {o.returned_count}/{count}</span>}
         </div>
 
         {/* A problem the customer reported: answer it and close it */}
@@ -217,10 +217,10 @@ export default function OrderDetail() {
 
       {/* Actions */}
       {o.status !== 'collected' && (
-        <div className="dock fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 bg-gradient-to-t from-[#eef8fb] via-[#eef8fb]/95 to-transparent">
+        <div className="dock fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3">
           <div className="mx-auto max-w-[480px] space-y-2">
             {o.status === 'received' && (
-              <button type="button" className="btn btn-primary accent-grad accent-glow w-full min-h-[56px] text-[17px]" disabled={busy} onClick={() => act(() => markReady(o.id))}>
+              <button type="button" className="btn btn-primary accent-grad accent-glow w-full min-h-[56px] text-[16px]" disabled={busy} onClick={() => act(() => markReady(o.id))}>
                 <Icon.check /> {t.markReady}
               </button>
             )}
@@ -228,7 +228,7 @@ export default function OrderDetail() {
               <div className="glass rounded-[22px] p-3"><MessagePreview text={readyText} demo={demoPhone} /></div>
             )}
             {o.status === 'ready' && (
-              <a href={readyWa} target="_blank" rel="noopener" className="btn btn-primary w-full min-h-[56px] text-[17px]" style={{ background: '#25d366' }}>
+              <a href={readyWa} target="_blank" rel="noopener" className="btn btn-primary w-full min-h-[56px] text-[16px]" style={{ background: '#25d366' }}>
                 <Icon.whatsapp /> {readyDays >= 2 ? t.remind : t.shareReady}
               </a>
             )}
@@ -248,7 +248,7 @@ export default function OrderDetail() {
             <h2 className="text-xl font-extrabold flex items-center gap-2"><span className="text-[var(--color-good)]"><Icon.check /></span> {t.handedOver}</h2>
             <p className="text-sm text-[var(--color-ink-3)] mt-1">{t.handedHint}</p>
             <div className="mt-3"><MessagePreview text={pickupText} demo={demoPhone} /></div>
-            <a href={waLink(o.customer.phone, pickupText)} target="_blank" rel="noopener" className="btn btn-primary w-full min-h-[56px] mt-4 text-[17px]" style={{ background: '#25d366' }}>
+            <a href={waLink(o.customer.phone, pickupText)} target="_blank" rel="noopener" className="btn btn-primary w-full min-h-[56px] mt-4 text-[16px]" style={{ background: '#25d366' }}>
               <Icon.whatsapp /> {t.sendPickup}
             </a>
             <SmsLink phone={o.customer.phone} text={pickupText} />
@@ -277,7 +277,7 @@ export default function OrderDetail() {
               </div>
               {returned !== count && <p className="mt-2 text-sm font-semibold text-[var(--color-bad)]">{t.mismatch}: {returned}/{count}</p>}
             </div>
-            <button type="button" className="btn btn-primary accent-grad accent-glow w-full min-h-[56px] mt-4 text-[17px]" disabled={busy} onClick={() => act(async () => { await handOver(o.id, returned); setHanded(true) })}>
+            <button type="button" className="btn btn-primary accent-grad accent-glow w-full min-h-[56px] mt-4 text-[16px]" disabled={busy} onClick={() => act(async () => { await handOver(o.id, returned); setHanded(true) })}>
               {t.confirm}
             </button>
           </div>

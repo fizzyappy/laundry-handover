@@ -15,7 +15,7 @@ function Stepper({ value, onChange, min = 0, max = 99, label, size = 'md', hideV
   return (
     <div className="flex items-center gap-2">
       <button type="button" aria-label={`${label} −`} className={`${b} rounded-full bg-white border border-[#d3e7ee] font-bold disabled:opacity-30`} disabled={value <= min} onClick={() => onChange(value - 1)}>−</button>
-      {!hideValue && <span className="min-w-[28px] text-center text-[22px] font-extrabold tabular-nums" aria-live="polite">{value}</span>}
+      {!hideValue && <span className="min-w-[28px] text-center text-[20px] font-extrabold tabular-nums" aria-live="polite">{value}</span>}
       <button type="button" aria-label={`${label} +`} className={`${b} rounded-full accent-grad text-white font-bold disabled:opacity-30`} disabled={value >= max} onClick={() => onChange(value + 1)}>+</button>
     </div>
   )
@@ -147,7 +147,7 @@ export default function NewOrder() {
             <div className="text-sm text-[var(--color-ink-3)] mt-1 flex items-center justify-center gap-1.5"><Icon.lock /> {count} {t.items}</div>
           </div>
           <div className="w-full max-w-sm mt-6"><MessagePreview text={sent.text} demo={sent.demo} /></div>
-          <a href={sent.wa} target="_blank" rel="noopener" className="btn btn-primary w-full max-w-sm mt-5 text-[17px] min-h-[56px]" style={{ background: '#25d366', boxShadow: '0 8px 22px rgba(37,211,102,.35)' }}>
+          <a href={sent.wa} target="_blank" rel="noopener" className="btn btn-primary w-full max-w-sm mt-5 text-[16px] min-h-[56px]" style={{ background: '#25d366', boxShadow: '0 8px 22px rgba(37,211,102,.35)' }}>
             <Icon.whatsapp /> {t.openWhatsApp}
           </a>
           <SmsLink phone={sent.phone} text={sent.text} className="w-full max-w-sm mt-1" />
@@ -202,7 +202,7 @@ export default function NewOrder() {
         {/* Clothes */}
         <section>
           <div className="flex items-baseline justify-between px-1 mb-2">
-            <h2 className="font-bold text-[17px]">{t.clothes}</h2>
+            <h2 className="font-bold text-[16px]">{t.clothes}</h2>
             <span className="text-sm font-semibold text-[var(--color-ink-3)]">{count} {t.items}</span>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -273,9 +273,9 @@ export default function NewOrder() {
           <div className="text-sm font-semibold text-[var(--color-ink-2)] mb-2">{t.expected}</div>
           <div className="grid grid-cols-4 gap-2">
             {[['today', t.today], ['tomorrow', t.tomorrow], ['two', t.twoDays]].map(([c, label]) => (
-              <button key={c} type="button" className="chip justify-center px-1 whitespace-nowrap text-[14px]" aria-pressed={chip === c} onClick={() => setChip(c)}>{label}</button>
+              <button key={c} type="button" className="chip justify-center px-1 whitespace-nowrap text-[13px]" aria-pressed={chip === c} onClick={() => setChip(c)}>{label}</button>
             ))}
-            <button type="button" className="chip justify-center px-1 whitespace-nowrap text-[14px]" aria-pressed={chip === 'custom'}
+            <button type="button" className="chip justify-center px-1 whitespace-nowrap text-[13px]" aria-pressed={chip === 'custom'}
               onClick={() => { setChip('custom'); try { dateRef.current?.showPicker?.() } catch { /* picker needs a tap */ } }}>
               {chip === 'custom' && isValidExpected(customDate)
                 ? new Date(customDate + 'T12:00:00').toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short' })
@@ -290,10 +290,10 @@ export default function NewOrder() {
         <ErrorNote error={error} />
       </div>
 
-      <div className="dock fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 bg-gradient-to-t from-[#eef8fb] via-[#eef8fb]/95 to-transparent">
+      <div className="dock fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3">
         <div className="mx-auto max-w-[480px]">
           {!ready && <p className="text-center text-sm text-[var(--color-ink-3)] mb-2">{t.needs}: {missing.join(', ')}</p>}
-          <button type="button" className="btn btn-primary accent-grad accent-glow w-full text-[17px] min-h-[56px]" disabled={!ready || busy} onClick={send}>
+          <button type="button" className="btn btn-primary accent-grad accent-glow w-full text-[16px] min-h-[56px]" disabled={!ready || busy} onClick={send}>
             {busy ? t.sending : <><Icon.whatsapp /> {t.sendReceipt}</>}
           </button>
         </div>

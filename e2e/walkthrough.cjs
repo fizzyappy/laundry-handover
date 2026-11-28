@@ -349,6 +349,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   const hi = await page.getByText('गठरी की फ़ोटो *').waitFor({ timeout: 4000 }).then(() => true, () => false)
   check(hi && await page.getByText('शर्ट', { exact: true }).isVisible(), 'New order screen switches to Hindi')
   await shot('08-new-order-hindi')
+  await page.waitForTimeout(900); await page.screenshot({ path: `${out}/08b-new-order-viewport.png` })
 
   // 9. Width
   await page.setViewportSize({ width: 360, height: 780 })

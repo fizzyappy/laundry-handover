@@ -93,9 +93,9 @@ export default function Orders() {
       </div>
 
       {selecting && (
-        <div className="dock fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 bg-gradient-to-t from-[#eef8fb] via-[#eef8fb]/95 to-transparent">
+        <div className="dock fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3">
           <div className="mx-auto max-w-[480px]">
-            <button type="button" className="btn btn-primary accent-grad accent-glow w-full min-h-[56px] text-[17px]" disabled={!picked.size || busy} onClick={markPickedReady}>
+            <button type="button" className="btn btn-primary accent-grad accent-glow w-full min-h-[56px] text-[16px]" disabled={!picked.size || busy} onClick={markPickedReady}>
               <Icon.check /> {t.markReadyN(picked.size)}
             </button>
           </div>
