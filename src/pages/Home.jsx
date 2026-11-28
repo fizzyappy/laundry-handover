@@ -76,17 +76,22 @@ export default function Home() {
         <div className="mx-4 mt-3 rounded-2xl bg-white/60 border border-white px-4 py-2 text-[12px] font-medium text-[var(--color-ink-2)]">{t.demoBanner}</div>
       )}
 
-      {shop?.is_demo && guide && (
-        <div className="glass mx-4 mt-3 rounded-[24px] p-4">
-          <div className="font-bold">{t.howToTitle}</div>
-          <ol className="mt-2 space-y-1.5 text-[13px] text-[var(--color-ink-2)] list-decimal pl-5">
-            <li>{t.howTo1}</li>
-            <li>{t.howTo2}</li>
-            <li>{t.howTo3}</li>
-            <li>{t.howTo4}</li>
-          </ol>
-          <button type="button" className="chip mt-3" onClick={closeGuide}>{t.gotIt}</button>
-        </div>
+      {shop?.is_demo && (
+        <details className="glass guide mx-4 mt-3 rounded-[22px]" open={guide} onToggle={(e) => { if (!e.currentTarget.open) closeGuide() }}>
+          <summary className="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer list-none font-bold">
+            {t.howToTitle}
+            <svg className="guide-chev shrink-0 text-[var(--color-ink-3)]" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+          </summary>
+          <div className="px-4 pb-4 -mt-1">
+            <ol className="space-y-1.5 text-[13px] text-[var(--color-ink-2)] list-decimal pl-5">
+              <li>{t.howTo1}</li>
+              <li>{t.howTo2}</li>
+              <li>{t.howTo3}</li>
+              <li>{t.howTo4}</li>
+            </ol>
+            <button type="button" className="chip mt-3" onClick={(e) => { e.currentTarget.closest('details').open = false; closeGuide() }}>{t.gotIt}</button>
+          </div>
+        </details>
       )}
 
       <div className="text-center font-bold mt-5 text-[16px]">{monthLabel}</div>
@@ -130,16 +135,16 @@ export default function Home() {
               </div>
             </button>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="flex gap-2">
               {[
                 ['received', t.received, stats.received, 'var(--color-accent)'],
                 ['ready', t.ready, stats.ready, 'var(--color-good)'],
-                ['overdue', t.overdue, stats.overdue, 'var(--color-warn)'],
+                ['overdue', t.overdueShort, stats.overdue, 'var(--color-warn)'],
               ].map(([f, label, n, color]) => (
-                <button key={f} type="button" onClick={() => nav(`/orders?f=${f}`)} className="glass rounded-[20px] p-3 text-left">
-                  <div className="text-[12px] font-semibold text-[var(--color-ink-2)] leading-tight min-h-[34px]">{label}</div>
-                  <div className="text-[25px] font-extrabold mt-1 leading-none">{n}</div>
-                  <div className="h-1.5 rounded-full mt-3" style={{ background: color, opacity: n ? 1 : 0.2 }} />
+                <button key={f} type="button" onClick={() => nav(`/orders?f=${f}`)} className="glass flex-1 min-w-0 rounded-[16px] px-3 py-2.5 text-left flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ background: color, opacity: n ? 1 : 0.3 }} />
+                  <span className="text-[12px] font-semibold text-[var(--color-ink-2)] leading-tight truncate flex-1">{label}</span>
+                  <span className="text-[16px] font-extrabold leading-none">{n}</span>
                 </button>
               ))}
             </div>

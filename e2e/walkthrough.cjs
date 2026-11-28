@@ -138,7 +138,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   await page.getByText('Ready to collect').waitFor()
   check(true, 'Demo button signs in and opens a sample shop')
   check(await page.getByText('Try it in 1 minute').isVisible(), 'Demo shows the 1-minute guide for evaluators')
-  await shot('01-home')
+  await shot('01-home'); await page.waitForTimeout(900); await page.screenshot({ path: `${out}/01-home-view.png` })
 
   // 2. New order
   await page.getByRole('link', { name: 'New order' }).click()
@@ -284,7 +284,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
   // 6. Search by tag
   await page.goto(base + '/search')
-  await page.getByText('Quick view').waitFor()
+  await page.getByText('Quick view').waitFor(); await page.getByText('Recent orders').waitFor()
   check(await page.getByRole('button', { name: /^Ready/ }).isVisible() && await page.getByText('Recent customers').isVisible() && await page.getByText('Recent orders').isVisible(), 'Search shows quick filters, recent customers and recent orders before typing')
   await page.waitForTimeout(700); await page.screenshot({ path: `${out}/09-search-empty.png` })
   await page.getByRole('button', { name: /^Ready/ }).click()

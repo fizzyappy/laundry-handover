@@ -26,14 +26,14 @@ export const ITEM_TINT = { shirt: '#e1f5fb', pant: '#e9ecfb', saree: '#fde9f2', 
 export function LangToggle() {
   const { lang, setLang } = useLang()
   return (
-    <div role="group" aria-label="Language" className="glass flex rounded-full p-1 text-sm font-semibold">
+    <div role="group" aria-label="Language" className="flex rounded-full p-0.5 text-[12px] font-semibold bg-white/50 border border-white/80">
       {[['hi', 'हिं'], ['en', 'EN']].map(([code, label]) => (
         <button
           key={code}
           type="button"
           onClick={() => setLang(code)}
           aria-pressed={lang === code}
-          className={`min-w-[44px] h-[38px] rounded-full px-3 ${lang === code ? 'accent-grad text-white shadow' : 'text-[var(--color-ink-2)]'}`}
+          className={`min-w-[36px] h-[36px] rounded-full px-2 ${lang === code ? 'bg-white text-[var(--color-ink)] shadow-[0_1px_4px_rgba(3,57,84,.12)]' : 'text-[var(--color-ink-3)]'}`}
         >
           {label}
         </button>
