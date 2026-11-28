@@ -61,9 +61,7 @@ export default function Home() {
     <Screen>
       <header className="flex items-center justify-between gap-3 px-4 pt-[max(18px,env(safe-area-inset-top))]">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-12 h-12 rounded-full accent-grad text-white font-extrabold text-lg flex items-center justify-center border-2 border-white shrink-0">
-            {shop?.name?.[0]?.toUpperCase() ?? 'D'}
-          </div>
+          <img src="/logo.png" alt="" width="44" height="44" className="w-11 h-11 rounded-[13px] shrink-0" />
           <div className="min-w-0">
             <div className="text-[12px] text-[var(--color-ink-3)]">{t.goodDay}</div>
             <div className="font-bold truncate">{shop?.name}</div>
