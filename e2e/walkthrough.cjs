@@ -284,6 +284,12 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
   // 6. Search by tag
   await page.goto(base + '/search')
+  await page.getByText('Quick view').waitFor()
+  check(await page.getByRole('button', { name: /^Ready/ }).isVisible() && await page.getByText('Recent customers').isVisible() && await page.getByText('Recent orders').isVisible(), 'Search shows quick filters, recent customers and recent orders before typing')
+  await page.waitForTimeout(700); await page.screenshot({ path: `${out}/09-search-empty.png` })
+  await page.getByRole('button', { name: /^Ready/ }).click()
+  check(/\/orders\?f=ready/.test(page.url()), 'Quick filter opens the matching order list')
+  await page.goto(base + '/search')
   await page.getByRole('searchbox').fill('#3')
   await page.getByText('Rohan Gupta').waitFor()
   check((await page.getByRole('button').filter({ hasText: /Rohan Gupta/ }).count()) === 1, 'Search by order number finds exactly that order')
