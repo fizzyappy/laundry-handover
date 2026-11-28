@@ -41,7 +41,7 @@ body {
   box-shadow: 0 8px 28px rgba(3, 57, 84, 0.08), 0 1px 2px rgba(3, 57, 84, 0.05);
 }
 
-.accent-grad { background: linear-gradient(135deg, #22bfe0 0%, #0dadd2 45%, #0a8fb0 100%); }
+.accent-grad { background: linear-gradient(135deg, #12b3d8 0%, #0ba3c6 100%); }
 .accent-glow { box-shadow: 0 8px 24px rgba(13, 173, 210, 0.45), inset 0 1px 0 rgba(255,255,255,0.5); }
 
 .btn {
@@ -70,7 +70,7 @@ body {
   font-weight: 600; font-size: 14px;
   background: rgba(255,255,255,.8); border: 1px solid #d6e9ef; color: var(--color-ink-2);
 }
-.chip[aria-pressed="true"], .chip.on { color: #fff; border-color: transparent; background: linear-gradient(135deg, #22bfe0, #0a96b8); box-shadow: 0 4px 12px rgba(13,173,210,.3); }
+.chip[aria-pressed="true"], .chip.on { color: #fff; border-color: transparent; background: linear-gradient(135deg, #12b3d8, #0ba3c6); box-shadow: 0 4px 12px rgba(13,173,210,.3); }
 
 .field {
   width: 100%; min-height: 50px; border-radius: 16px; padding: 0 16px;
