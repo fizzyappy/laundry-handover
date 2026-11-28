@@ -32,7 +32,7 @@ export default function OrderDetail() {
   const load = useCallback(() => getOrder(id).then((x) => { setO(x); setReturned(totalItems(x.items)) }).catch(setError), [id])
   useEffect(() => { load() }, [load])
 
-  if (!o) return <Screen><TopBar title={t.orderNo} />{error ? <div className="px-4"><ErrorNote error={error} /></div> : <Loading />}</Screen>
+  if (!o) return <Screen nav={false}><TopBar title={t.orderNo} />{error ? <div className="px-4"><ErrorNote error={error} /></div> : <Loading />}</Screen>
 
   const count = totalItems(o.items)
   const photos = o.photos.filter((p) => p.kind === 'bundle')

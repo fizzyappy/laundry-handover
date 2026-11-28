@@ -89,8 +89,12 @@ body {
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 
+/* Reduced motion: keep gentle fades, drop the sliding and bouncing. */
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; animation: none !important; }
+  @keyframes rise-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes sheet-up { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pop-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes splash-logo { from { opacity: 0; } to { opacity: 1; } }
 }
 
 .sheet-bg { background: linear-gradient(180deg, #e1f4f9 0%, #f4f7f8 100%); box-shadow: 0 -10px 40px rgba(3,57,84,.15); }
@@ -162,3 +166,16 @@ button.glass:active, a.glass:active { transform: scale(.985); }
   html { background: #eef8fb; color: #033954; }
   body { background: #eef8fb; color: var(--color-ink); }
 }
+
+/* Bottom bar: stays mounted, slides in and out as screens need it. */
+.nav-wrap { transform: translateY(120%); opacity: 0; transition: transform .38s var(--ease-out), opacity .25s ease; }
+.nav-wrap.nav-on { transform: none; opacity: 1; }
+@media (min-width: 768px) { .nav-wrap { left: 50%; right: auto; width: 480px; margin-left: -240px; } }
+
+/* Opening splash */
+.splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: radial-gradient(120% 80% at 50% 30%, #f3fbfd 0%, #e7f7fc 55%, #d9f1f8 100%); transition: opacity .45s ease, transform .45s var(--ease-out); }
+.splash-out { opacity: 0; transform: scale(1.04); pointer-events: none; }
+.splash-logo { width: 112px; height: 112px; animation: splash-logo .8s var(--ease-out) both; filter: drop-shadow(0 6px 14px rgba(13,173,210,.2)); }
+.splash-name { margin: 0; font-size: 22px; font-weight: 800; color: var(--color-ink); animation: rise-in .5s var(--ease-out) .35s both; }
+@keyframes splash-logo { 0% { opacity: 0; transform: scale(.6) rotate(-8deg); } 60% { opacity: 1; transform: scale(1.06) rotate(2deg); } 100% { opacity: 1; transform: none; } }

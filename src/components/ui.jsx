@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useLang } from '../lib/i18n.jsx'
 import { totalItems, daysSince, hasOpenIssue, isOverdue, smsLink } from '../lib/logic.js'
@@ -58,38 +58,49 @@ export function TopBar({ title, back = true, right }) {
   )
 }
 
+// The bottom bar lives once at app level (see App.jsx), so it never re-mounts
+// between screens and its bubble can glide. Each screen just says if it wants it.
+let navWanted = false
+const navSubs = new Set()
+const setNavWanted = (v) => { if (navWanted !== v) { navWanted = v; navSubs.forEach((f) => f()) } }
+const useNavWanted = () => useSyncExternalStore((f) => { navSubs.add(f); return () => navSubs.delete(f) }, () => navWanted)
+
 export function Screen({ children, nav = true }) {
+  useLayoutEffect(() => { setNavWanted(nav) }, [nav])
   return (
     <div className="app-bg">
       <div className={`page-enter mx-auto max-w-[480px] ${nav ? 'pb-32' : 'pb-10'}`}>{children}</div>
-      {nav && <BottomNav />}
     </div>
   )
 }
 
-// Remembers where the bubble was, so it slides from the last tab to the new one.
-let lastBubbleX = null
-
 export function BottomNav() {
   const { t } = useLang()
   const { pathname } = useLocation()
+  const wanted = useNavWanted()
   const bar = useRef(null)
   const refs = useRef({})
-  const [x, setX] = useState(lastBubbleX)
+  const [box, setBox] = useState(null) // where the white bubble sits
   const [animate, setAnimate] = useState(false)
   const tabs = ['/', '/orders', '/search', '/shop']
   const active = tabs.find((to) => (to === '/' ? pathname === '/' : pathname.startsWith(to)))
+  const offApp = pathname.startsWith('/login') || pathname.startsWith('/r/')
+  const show = wanted && !offApp
+
+  useEffect(() => { if (offApp) setNavWanted(false) }, [offApp])
 
   useLayoutEffect(() => {
-    const el = active && refs.current[active]
-    if (!el || !bar.current) { setX(null); return }
-    const nx = el.getBoundingClientRect().left - bar.current.getBoundingClientRect().left
-    if (lastBubbleX === null || lastBubbleX === nx) { setX(nx); lastBubbleX = nx; return }
-    setX(lastBubbleX) // start where it was on the previous screen…
-    lastBubbleX = nx
-    const id = setTimeout(() => { setAnimate(true); setX(nx) }, 30) // …then glide
-    return () => clearTimeout(id)
-  }, [active])
+    const measure = () => {
+      const el = active && refs.current[active]
+      if (!el || !bar.current) return
+      const b = bar.current.getBoundingClientRect(), r = el.getBoundingClientRect()
+      setBox({ x: r.left - b.left - bar.current.clientLeft, y: r.top - b.top - bar.current.clientTop, w: r.width, h: r.height })
+    }
+    measure()
+    const id = setTimeout(() => setAnimate(true), 60) // glide only after the first position is painted
+    window.addEventListener('resize', measure)
+    return () => { clearTimeout(id); window.removeEventListener('resize', measure) }
+  }, [active, show])
 
   const item = (to, label, I) => (
     <NavLink
@@ -97,18 +108,21 @@ export function BottomNav() {
       to={to}
       end={to === '/'}
       aria-label={label}
+      tabIndex={show ? 0 : -1}
       className={({ isActive }) => `relative z-10 w-12 h-12 rounded-full flex items-center justify-center ${isActive ? 'text-[var(--color-ink)]' : 'text-[var(--color-ink-3)]'}`}
     >
       <I />
     </NavLink>
   )
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 flex justify-center pb-[max(14px,env(safe-area-inset-bottom))] pointer-events-none">
-      <div ref={bar} className="glass relative pointer-events-auto flex items-center gap-2 rounded-full px-3 py-2" style={{ background: 'rgba(225,242,247,.82)' }}>
-        {x !== null && <span className="nav-bubble" aria-hidden="true" style={{ left: 0, transform: `translateX(${x}px)`, transition: animate ? undefined : 'none' }} />}
+    <nav aria-hidden={!show} className={`nav-wrap fixed inset-x-0 bottom-0 z-20 flex justify-center pb-[max(14px,env(safe-area-inset-bottom))] pointer-events-none ${show ? 'nav-on' : ''}`}>
+      <div ref={bar} className={`glass relative flex items-center gap-2 rounded-full px-3 py-2 ${show ? 'pointer-events-auto' : ''}`} style={{ background: 'rgba(225,242,247,.82)' }}>
+        {box && active && (
+          <span className="nav-bubble" aria-hidden="true" style={{ width: box.w, height: box.h, top: box.y, left: 0, transform: `translateX(${box.x}px)`, transition: animate ? undefined : 'none' }} />
+        )}
         {item('/', t.home, Icon.home)}
         {item('/orders', t.orders, Icon.list)}
-        <NavLink to="/new" aria-label={t.newOrder} className="relative z-10 accent-grad accent-glow w-16 h-16 -my-3 mx-1 rounded-full flex items-center justify-center text-white border-4 border-white/70 active:scale-95">
+        <NavLink to="/new" aria-label={t.newOrder} tabIndex={show ? 0 : -1} className="relative z-10 accent-grad accent-glow w-16 h-16 -my-3 mx-1 rounded-full flex items-center justify-center text-white border-4 border-white/70 active:scale-95">
           <Icon.plus />
         </NavLink>
         {item('/search', t.search, Icon.search)}

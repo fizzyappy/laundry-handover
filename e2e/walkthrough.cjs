@@ -28,7 +28,7 @@ function seed() {
     id: 'o' + tag, tag, status, expected_date: null, created_at: ago(d, 2), sent_at: ago(d, 2),
     ready_at: status !== 'received' ? ago(d - 1 < 0 ? 0 : d - 1) : null, collected_at: null, returned_count: null,
     mismatch: false, receipt_code: 'code' + tag, customer_ack: null, customer_ack_note: null, customer_ack_at: null,
-    order_no: tag - 10, pickup_ack: null, pickup_ack_note: null, pickup_ack_at: null, issue_resolved_at: null,
+    order_no: tag + 90, pickup_ack: null, pickup_ack_note: null, pickup_ack_at: null, issue_resolved_at: null,
     customer_id: cust, items: [{ kind: 'shirt', qty: 3, damaged: 0 }, { kind: 'pant', qty: 2, damaged: 0 }],
     photos: [{ url: '/demo/bundle-1.svg', kind: 'bundle' }],
   })
@@ -192,7 +192,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   const wa1 = page.getByRole('link', { name: /Open WhatsApp/ })
   const href1 = await waHref(wa1)
   check(href1.startsWith('https://wa.me/919876543210?text='), 'Receipt WhatsApp goes to the customer number with +91', href1.slice(0, 40))
-  check(/Hi Meera, Hostel Laundry \(Demo\) received your clothes: order #5, 5 items\. Expected ready: .+\. Check the photo and count here: http.+\/r\/code/.test(href1), 'Receipt message has name, order number, count, date and link', href1.split('text=')[1])
+  check(/Hi Meera, Hostel Laundry \(Demo\) received your clothes: order #105, 5 items\. Expected ready: .+\. Check the photo and count here: http.+\/r\/code/.test(href1), 'Receipt message has name, order number, count, date and link', href1.split('text=')[1])
   check(href1.includes(`Expected ready: ${pickLabel}.`), 'Receipt message carries the custom ready-by date', pickLabel)
   check(!/tag/i.test(href1.split('text=')[1]), 'Customer message does not mention the shelf tag')
   check(await page.getByText('Message that will be sent').isVisible(), 'Message preview is shown before opening WhatsApp')
@@ -200,7 +200,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   check(sms1 === 'sms:+919876543210?body=' + href1.split('text=')[1], 'SMS option sends the same receipt text to the same number', sms1.slice(0, 40))
   await page.getByRole('button', { name: 'Copy receipt link' }).click()
   check(await page.getByRole('button', { name: /Copied/ }).isVisible(), 'Copy link confirms it was copied')
-  check(await page.getByText('Write this number on the bundle').isVisible() && await page.getByText('#5', { exact: true }).isVisible(), 'After saving, the launderer is told which number to write on the bundle')
+  check(await page.getByText('Write this number on the bundle').isVisible() && await page.getByText('#105', { exact: true }).isVisible(), 'After saving, the launderer is told which number to write on the bundle')
   const receiptLink = href1.match(/(http\S+\/r\/\S+)$/)[1]
   await shot('03-sent')
 
@@ -208,7 +208,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   const rp = await ctx.newPage()
   await rp.goto(receiptLink.replace(/^https?:\/\/[^/]+/, base))
   await rp.getByText('Laundry receipt from').waitFor()
-  check(await rp.getByText('#5', { exact: true }).isVisible(), 'Receipt opens from the link and shows the order number')
+  check(await rp.getByText('#105', { exact: true }).isVisible(), 'Receipt opens from the link and shows the order number')
   check(!/\btag\b/i.test(await rp.locator('main').innerText()), 'Receipt does not show the shelf tag')
   check(await rp.getByText('1 already damaged').isVisible(), 'Receipt shows damage noted at drop-off')
   check(await rp.getByRole('button', { name: /^Bundle photo/ }).count() === 2, 'Receipt shows both bundle photos')
@@ -230,14 +230,14 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   await page.getByRole('button', { name: 'Done' }).click()
   await page.getByText('Locked record').waitFor()
   check(await page.getByText('Shirt × 3').isVisible() && await page.getByText('1 damaged').isVisible(), 'Order shows items and damage')
-  check(await page.getByRole('heading', { name: 'Order #5' }).isVisible() || await page.getByText('Order #5').first().isVisible(), 'Order screen is titled by its order number')
+  check(await page.getByRole('heading', { name: 'Order #105' }).isVisible() || await page.getByText('Order #105').first().isVisible(), 'Order screen is titled by its order number')
   check(!/\bTag\b/.test(await page.locator('body').innerText()), 'Launderer screens no longer show a tag')
   check(await page.getByText('Customer reported a problem').isVisible(), 'Launderer sees the open problem on the order')
   await page.getByRole('button', { name: 'Mark ready' }).click()
   const wa2 = page.getByRole('link', { name: /Send ready message/ })
   await wa2.waitFor()
   const href2 = await waHref(wa2)
-  check(href2 === 'https://wa.me/919876543210?text=Hi Meera, your clothes (order #5, 5 items) are ready for pickup at Hostel Laundry (Demo).', 'Ready message is correct', href2)
+  check(href2 === 'https://wa.me/919876543210?text=Hi Meera, your clothes (order #105, 5 items) are ready for pickup at Hostel Laundry (Demo).', 'Ready message is correct', href2)
   check(await page.getByRole('link', { name: /Send as SMS/ }).count() === 1, 'Ready message can also go by SMS')
   await shot('04-ready')
   await page.getByRole('button', { name: 'Hand over' }).click()
@@ -249,7 +249,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   await page.getByRole('dialog', { name: 'Handed over' }).waitFor()
   const wa3 = page.getByRole('dialog').getByRole('link', { name: /Send pickup message/ })
   const href3 = await waHref(wa3)
-  check(/^https:\/\/wa\.me\/919876543210\?text=Hi Meera, you collected order #5 from Hostel Laundry \(Demo\): 4 of 5 items handed back\. Got everything\? Please confirm here: http.+\/r\/code/.test(href3), 'After hand over, a pickup message asks the customer to confirm', href3)
+  check(/^https:\/\/wa\.me\/919876543210\?text=Hi Meera, you collected order #105 from Hostel Laundry \(Demo\): 4 of 5 items handed back\. Got everything\? Please confirm here: http.+\/r\/code/.test(href3), 'After hand over, a pickup message asks the customer to confirm', href3)
   await shot('05a-pickup-message')
   await page.getByRole('button', { name: 'Done' }).click()
   await page.getByRole('dialog').waitFor({ state: 'detached' })
@@ -290,7 +290,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   await page.getByRole('button', { name: /^Ready/ }).click()
   check(/\/orders\?f=ready/.test(page.url()), 'Quick filter opens the matching order list')
   await page.goto(base + '/search')
-  await page.getByRole('searchbox').fill('#3')
+  await page.getByRole('searchbox').fill('#103')
   await page.getByText('Rohan Gupta').waitFor()
   check((await page.getByRole('button').filter({ hasText: /Rohan Gupta/ }).count()) === 1, 'Search by order number finds exactly that order')
   await page.getByRole('searchbox').fill('999')
@@ -332,7 +332,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   await resolveBtn.click()
   const wa4 = page.getByRole('link', { name: /Send update on WhatsApp/ })
   await wa4.waitFor()
-  check((await waHref(wa4)).startsWith('https://wa.me/919876543210?text=Hi Meera, about your order #5 at Hostel Laundry (Demo): Found your pant on the drying line. Kept it aside for you. Details: http'), 'Answer goes to the customer on WhatsApp with the receipt link', await waHref(wa4))
+  check((await waHref(wa4)).startsWith('https://wa.me/919876543210?text=Hi Meera, about your order #105 at Hostel Laundry (Demo): Found your pant on the drying line. Kept it aside for you. Details: http'), 'Answer goes to the customer on WhatsApp with the receipt link', await waHref(wa4))
   check(await page.getByText('Customer reported a problem').count() === 0, 'Problem is closed once answered')
   await shot('09-resolved')
   await rp.reload()
@@ -342,7 +342,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
   // Search by order number
   await page.goto(base + '/search')
-  await page.getByRole('searchbox').fill("5")
+  await page.getByRole('searchbox').fill("105")
   await page.getByText('Meera Iyer').waitFor()
   check(true, 'Search by order number finds the order')
 
@@ -366,6 +366,39 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   }
   const small = await page.evaluate(() => [...document.querySelectorAll('button, a')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.height < 36 || r.width < 36) }).map((e) => e.textContent.trim() || e.getAttribute('aria-label')))
   check(small.length === 0, 'Tap targets are at least 36px', small.join(', '))
+
+  // Bottom bar: bubble centred on its icon, glides, and the bar never re-mounts between tabs.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(base + '/orders'); await page.waitForTimeout(2000)
+  const off = await page.evaluate(() => { const b = document.querySelector('.nav-bubble').getBoundingClientRect(), a = document.querySelector('a[href="/orders"]').getBoundingClientRect(); return [Math.abs((b.left + b.width / 2) - (a.left + a.width / 2)), Math.abs((b.top + b.height / 2) - (a.top + a.height / 2))] })
+  check(off[0] < 0.6 && off[1] < 0.6, 'Tab bubble is centred on the active icon', off.join(','))
+  const same = await page.evaluate(async () => { window.__nav = document.querySelector('nav.nav-wrap'); document.querySelector('a[href="/search"]').click(); await new Promise((r) => setTimeout(r, 500)); return window.__nav === document.querySelector('nav.nav-wrap') })
+  check(same, 'Bottom bar stays in place between tabs (no flash)')
+  for (const motion of ['reduce']) {
+    const c2 = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: motion }); await c2.route('https://x.supabase.co/**', handle)
+    const p2 = await c2.newPage(); await p2.addInitScript(() => localStorage.setItem('lang', 'en'))
+    await p2.goto(base + '/login'); await p2.waitForTimeout(1700)
+    await p2.getByRole('button', { name: 'Try as demo launderer' }).click(); await p2.waitForURL(base + '/'); await p2.waitForTimeout(800)
+    const xs = await p2.evaluate(async () => { const s = []; document.querySelector('a[href="/shop"]').click(); for (let i = 0; i < 10; i++) { await new Promise((r) => setTimeout(r, 50)); s.push(Math.round(document.querySelector('.nav-bubble').getBoundingClientRect().left)) } return s })
+    check(new Set(xs).size > 2, 'Bubble still glides when the phone has Reduce Motion on', xs.join(','))
+    await c2.close()
+  }
+  {
+    const c3 = await browser.newContext({ viewport: { width: 390, height: 844 } }); await c3.route('https://x.supabase.co/**', handle)
+    const p3 = await c3.newPage(); await p3.goto(base + '/login'); await p3.waitForTimeout(300)
+    const during = await p3.locator('.splash').isVisible(); await p3.waitForTimeout(1800)
+    check(during && (await p3.locator('.splash').count()) === 0, 'Logo splash shows on open, then goes away')
+    await c3.close()
+  }
+  if (process.env.VIDEO) {
+    const c4 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, recordVideo: { dir: process.env.VIDEO, size: { width: 390, height: 844 } } }); await c4.route('https://x.supabase.co/**', handle)
+    const p4 = await c4.newPage(); await p4.addInitScript(() => localStorage.setItem('lang', 'en'))
+    await p4.goto(base + '/login'); await p4.waitForTimeout(2600)
+    await p4.getByRole('button', { name: 'Try as demo launderer' }).click(); await p4.waitForURL(base + '/'); await p4.waitForTimeout(1500)
+    for (const to of ['/orders', '/search', '/shop', '/']) { await p4.click(`a[href="${to}"]`); await p4.waitForTimeout(1300) }
+    await p4.click('a[href="/new"]'); await p4.waitForTimeout(1300); await p4.goBack(); await p4.waitForTimeout(1300)
+    await c4.close()
+  }
 
   check(errors.length === 0, 'No JavaScript errors on any screen', errors.join(' | '))
   await browser.close()

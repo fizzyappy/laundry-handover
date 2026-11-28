@@ -2,7 +2,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { LangProvider } from './lib/i18n.jsx'
 import { SessionProvider, useSession } from './lib/session.jsx'
 import { isConfigured } from './lib/supabase.js'
-import { Loading } from './components/ui.jsx'
+import { BottomNav, Loading } from './components/ui.jsx'
+import Splash from './components/Splash.jsx'
 import Login from './pages/Login.jsx'
 import Home from './pages/Home.jsx'
 import NewOrder from './pages/NewOrder.jsx'
@@ -54,11 +55,13 @@ export default function App() {
                   <Route path="/shop" element={<Protected><ShopPage /></Protected>} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
+                <BottomNav />
               </SessionProvider>
             }
           />
         </Routes>
         <DesktopQr />
+        <Splash />
       </BrowserRouter>
     </LangProvider>
   )

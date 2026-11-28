@@ -23,8 +23,8 @@ create function public.act_as(uid text) returns void language sql as $$
   select set_config('request.jwt.claim.sub', uid, false) $$;
 
 -- Update 2 on existing data: orders numbered oldest first.
-select t_ok((select array_agg(order_no order by tag) = array[1,2] from orders), 'Existing orders get numbers, oldest first');
-select t_ok((select last_order_no = 2 from shops where name = 'Old shop'), 'Shop remembers the last order number');
+select t_ok((select array_agg(order_no order by tag) = array[101,102] from orders), 'Existing orders get numbers, oldest first');
+select t_ok((select last_order_no = 102 from shops where name = 'Old shop'), 'Shop remembers the last order number');
 
 -- Two users, two shops.
 set role authenticated;
@@ -50,7 +50,7 @@ select create_order((select id from customers limit 1), 7, current_date + 1,
   '[{"url":"https://x/b.jpg","kind":"bundle"},{"url":"https://x/d.jpg","kind":"damage","item_kind":"shirt"}]');
 select t_ok((select sent_at is not null and status = 'received' from orders where tag = 7), 'Created order is sent and received');
 select t_ok((select abs(extract(epoch from (created_at - now()))) < 5 from orders where tag = 7), 'Order time comes from the server clock');
-select t_ok((select order_no = 1 from orders where tag = 7), 'Each shop numbers its own orders from 1');
+select t_ok((select order_no = 101 from orders where tag = 7), 'Each shop numbers its own orders from 101');
 select t_raises($$update orders set order_no = 5 where tag = 7$$, 'Order number cannot be edited');
 select t_raises($$update orders set pickup_ack = 'ok' where tag = 7$$, 'Launderer cannot fake the pickup confirmation');
 select t_raises($$select resolve_issue((select id from orders where tag = 7), 'Sorted')$$, 'Cannot resolve when the customer reported no problem');
@@ -95,7 +95,7 @@ select t_ok((select returned_count = 4 and mismatch from orders where tag = 7), 
 -- Tag can be reused once collected.
 select create_order((select id from customers limit 1), 7, null, '[{"kind":"shirt","qty":5}]', '[{"url":"x","kind":"bundle"}]');
 select t_ok((select count(*) = 2 from orders where tag = 7), 'A tag can be reused after its order is collected');
-select t_ok((select array_agg(order_no order by order_no) = array[1,2] from orders where tag = 7), 'A reused tag still gets a new order number');
+select t_ok((select array_agg(order_no order by order_no) = array[101,102] from orders where tag = 7), 'A reused tag still gets a new order number');
 update orders set status = 'ready' where tag = 7 and status = 'received';
 update orders set status = 'collected', returned_count = 5 where tag = 7 and status = 'ready';
 select t_ok((select not mismatch from orders where tag = 7 and returned_count = 5), 'Pickup with the same count is not flagged');
@@ -103,7 +103,7 @@ select t_ok((select not mismatch from orders where tag = 7 and returned_count = 
 -- Resolving a reported problem (old shop, order with a drop-off problem).
 select act_as('99999999-9999-9999-9999-999999999999');
 select create_order((select id from customers limit 1), 3, null, '[{"kind":"pant","qty":1}]', '[{"url":"x","kind":"bundle"}]');
-select t_ok((select order_no = 3 from orders where tag = 3), 'New orders continue after the existing numbers');
+select t_ok((select order_no = 103 from orders where tag = 3), 'New orders continue after the existing numbers');
 select t_raises($$select resolve_issue((select id from orders where tag = 2), '  ')$$, 'Resolving needs a note saying what was done');
 select resolve_issue((select id from orders where tag = 2), 'Recounted: you gave 3 shirts, photo shows 3.');
 select t_ok((select issue_resolved_at is not null and abs(extract(epoch from (issue_resolved_at - now()))) < 5 from orders where tag = 2), 'Resolving records the server time');
@@ -139,7 +139,7 @@ select t_ok((select count(*) >= 1 from orders where status <> 'collected' and cr
 select t_ok((select count(*) = 1 from orders where mismatch), 'Demo has exactly one pickup mismatch');
 select t_ok((select count(distinct status) = 3 from orders), 'Demo covers all three statuses');
 select t_raises($$update orders set tag = 99 where tag = 11$$, 'Demo orders are locked like real ones');
-select t_ok((select (array_agg(order_no order by created_at))[1] = 1 and (array_agg(order_no order by created_at desc))[1] = 12 from orders), 'Demo order numbers follow time (oldest is 1)');
+select t_ok((select (array_agg(order_no order by created_at))[1] = 101 and (array_agg(order_no order by created_at desc))[1] = 112 from orders), 'Demo order numbers follow time (oldest is 101)');
 select t_ok((select count(*) = 1 from orders where (customer_ack = 'issue' or pickup_ack = 'issue') and issue_resolved_at is null), 'Demo has exactly one open problem');
 select t_ok((select count(*) = 1 from orders where pickup_ack = 'issue' and issue_resolved_at is not null), 'Demo has one resolved pickup problem');
 select t_ok((select count(*) = 1 from orders where pickup_ack = 'ok'), 'Demo has one confirmed pickup');
@@ -155,7 +155,7 @@ select set_config('test.code', (select receipt_code from orders where tag = 7 an
 set role anon;
 select act_as('');
 select t_ok((select length(current_setting('test.code')) = 32), 'Receipt code is long and random (32 hex characters)');
-select t_ok((select (get_receipt(current_setting('test.code'))->>'order_no')::int = 1), 'Receipt link opens with no login and shows the order number');
+select t_ok((select (get_receipt(current_setting('test.code'))->>'order_no')::int = 101), 'Receipt link opens with no login and shows the order number');
 select t_ok((select not (get_receipt(current_setting('test.code')) ? 'tag')), 'Receipt does not show the reusable shelf tag');
 select t_ok((select jsonb_array_length(get_receipt(current_setting('test.code'))->'items') = 2), 'Receipt shows that order''s items');
 select t_ok((select get_receipt(current_setting('test.code')) ? 'customer_first_name'
