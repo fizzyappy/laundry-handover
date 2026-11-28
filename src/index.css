@@ -2,13 +2,13 @@
 
 @theme {
   --font-sans: "Inter", "Noto Sans Devanagari", system-ui, sans-serif;
-  --color-ink: #0f1d2b;
-  --color-ink-2: #3d4f61;      /* darker than the reference for legibility */
-  --color-ink-3: #607387;
-  --color-sky-50: #eef6fc;
-  --color-sky-100: #dcedf9;
-  --color-accent: #13a6ec;
-  --color-accent-2: #4fd0ff;
+  --color-ink: #033954;
+  --color-ink-2: #2b5168;      /* darker than the reference for legibility */
+  --color-ink-3: #4f6d7d;
+  --color-sky-50: #e7f7fc;
+  --color-sky-100: #cdeff8;
+  --color-accent: #0dadd2;
+  --color-accent-2: #5fd0ea;
   --color-good: #12a150;
   --color-warn: #d97706;
   --color-bad: #dc2626;
@@ -18,7 +18,7 @@ html, body, #root { min-height: 100%; }
 body {
   margin: 0;
   color: var(--color-ink);
-  background: #e9f1f8;
+  background: #eef8fb;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
@@ -27,9 +27,9 @@ body {
 .app-bg {
   min-height: 100dvh;
   background:
-    radial-gradient(120% 60% at 50% -10%, #bfe6fb 0%, rgba(191,230,251,0) 60%),
-    radial-gradient(80% 50% at 100% 30%, #d9ecfa 0%, rgba(217,236,250,0) 70%),
-    linear-gradient(180deg, #dcedf9 0%, #eef4fa 45%, #f3f6fa 100%);
+    radial-gradient(120% 60% at 50% -10%, #c3edf7 0%, rgba(195,237,247,0) 60%),
+    radial-gradient(80% 50% at 100% 30%, #dcf3f9 0%, rgba(220,243,249,0) 70%),
+    linear-gradient(180deg, #d6f1f8 0%, #eef8fb 45%, #f4f7f8 100%);
 }
 
 /* Frosted white card */
@@ -38,11 +38,11 @@ body {
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
   border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 8px 28px rgba(31, 76, 120, 0.08), 0 1px 2px rgba(31, 76, 120, 0.05);
+  box-shadow: 0 8px 28px rgba(3, 57, 84, 0.08), 0 1px 2px rgba(3, 57, 84, 0.05);
 }
 
-.accent-grad { background: linear-gradient(135deg, #5fd6ff 0%, #13a6ec 60%, #0b8fd4 100%); }
-.accent-glow { box-shadow: 0 8px 24px rgba(19, 166, 236, 0.45), inset 0 1px 0 rgba(255,255,255,0.5); }
+.accent-grad { background: linear-gradient(135deg, #22bfe0 0%, #0dadd2 45%, #0a8fb0 100%); }
+.accent-glow { box-shadow: 0 8px 24px rgba(13, 173, 210, 0.45), inset 0 1px 0 rgba(255,255,255,0.5); }
 
 .btn {
   min-height: 48px;
@@ -55,35 +55,35 @@ body {
 .btn:active { transform: scale(0.97); }
 .btn:disabled { opacity: .45; }
 .btn-primary { color: #fff; }
-.btn-ghost { background: rgba(255,255,255,.85); border: 1px solid #d5e3ef; color: var(--color-ink); }
+.btn-ghost { background: rgba(255,255,255,.85); border: 1px solid #d3e7ee; color: var(--color-ink); }
 
 .icon-btn {
   width: 44px; height: 44px; border-radius: 999px;
   display: inline-flex; align-items: center; justify-content: center;
-  background: rgba(255,255,255,.9); border: 1px solid #e1ebf4;
-  box-shadow: 0 2px 8px rgba(31,76,120,.06);
+  background: rgba(255,255,255,.9); border: 1px solid #dcecf1;
+  box-shadow: 0 2px 8px rgba(3,57,84,.06);
 }
 
 .chip {
   min-height: 40px; padding: 0 16px; border-radius: 999px;
   display: inline-flex; align-items: center; gap: 6px;
   font-weight: 600; font-size: 14px;
-  background: rgba(255,255,255,.8); border: 1px solid #dbe7f1; color: var(--color-ink-2);
+  background: rgba(255,255,255,.8); border: 1px solid #d6e9ef; color: var(--color-ink-2);
 }
-.chip[aria-pressed="true"], .chip.on { color: #fff; border-color: transparent; background: linear-gradient(135deg, #4fd0ff, #13a6ec); box-shadow: 0 4px 12px rgba(19,166,236,.3); }
+.chip[aria-pressed="true"], .chip.on { color: #fff; border-color: transparent; background: linear-gradient(135deg, #22bfe0, #0a96b8); box-shadow: 0 4px 12px rgba(13,173,210,.3); }
 
 .field {
   width: 100%; min-height: 50px; border-radius: 16px; padding: 0 16px;
-  background: rgba(255,255,255,.9); border: 1px solid #d8e5f0; font-size: 16px; color: var(--color-ink);
+  background: rgba(255,255,255,.9); border: 1px solid #d3e7ee; font-size: 16px; color: var(--color-ink);
   outline: none;
 }
-.field:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px rgba(19,166,236,.18); }
+.field:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px rgba(13,173,210,.18); }
 
 .big-num { font-size: 52px; line-height: 1; font-weight: 800; letter-spacing: -0.03em; }
 
-.status-received { background: #e7f4fd; color: #0b75b0; }
+.status-received { background: #e7f7fc; color: #07799a; }
 .status-ready { background: #e3f7ea; color: #0f7a3e; }
-.status-collected { background: #eef1f4; color: #546372; }
+.status-collected { background: #e9ebec; color: #4a5a63; }
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
@@ -92,25 +92,25 @@ body {
   * { transition: none !important; animation: none !important; }
 }
 
-.sheet-bg { background: linear-gradient(180deg, #e3f1fb 0%, #f3f6fa 100%); box-shadow: 0 -10px 40px rgba(15,29,43,.15); }
+.sheet-bg { background: linear-gradient(180deg, #e1f4f9 0%, #f4f7f8 100%); box-shadow: 0 -10px 40px rgba(3,57,84,.15); }
 
 /* Laptop and desktop: show the app as a phone-width column, like on a phone. */
 .desktop-qr { display: none; }
 @media (min-width: 768px) {
   body {
     background:
-      radial-gradient(60% 50% at 15% 10%, #cde6f7 0%, rgba(205,230,247,0) 70%),
-      radial-gradient(50% 45% at 90% 85%, #d6e4f5 0%, rgba(214,228,245,0) 70%),
-      linear-gradient(160deg, #c9dbea 0%, #dbe7f2 55%, #cfdeec 100%);
+      radial-gradient(55% 45% at 12% 8%, rgba(13,173,210,.28) 0%, rgba(13,173,210,0) 70%),
+      radial-gradient(50% 45% at 92% 90%, rgba(13,173,210,.18) 0%, rgba(13,173,210,0) 70%),
+      linear-gradient(160deg, #04466a 0%, #033954 55%, #022c41 100%);
     min-height: 100dvh;
   }
   .app-bg {
     max-width: 480px;
     margin: 0 auto;
-    box-shadow: 0 0 0 1px rgba(255,255,255,.75), 0 24px 70px rgba(31,76,120,.22);
+    box-shadow: 0 0 0 1px rgba(255,255,255,.15), 0 30px 80px rgba(0,0,0,.35);
   }
   .dock { left: 50%; right: auto; width: 480px; transform: translateX(-50%); }
-  .desktop-qr { display: flex; position: fixed; left: 24px; bottom: 24px; z-index: 15; }
+  .desktop-qr { display: flex; position: fixed; left: 24px; bottom: 24px; z-index: 15; background: #fff; }
   .desktop-qr svg { width: 100%; height: 100%; display: block; }
 }
 @media (min-width: 768px) and (max-width: 1060px) {

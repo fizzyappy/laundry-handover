@@ -92,6 +92,7 @@ export default function Receipt() {
         {r.is_demo && <div className="rounded-2xl bg-white/60 border border-white px-4 py-2 text-[13px] font-medium text-[var(--color-ink-2)]">Demo receipt with sample data.</div>}
 
         <header className="text-center pt-2">
+          <img src="/logo.svg" alt="" width="48" height="48" className="w-12 h-12 mx-auto mb-2" />
           <div className="text-sm text-[var(--color-ink-3)]">Laundry receipt from</div>
           <h1 className="text-[24px] font-extrabold">{r.shop}</h1>
         </header>

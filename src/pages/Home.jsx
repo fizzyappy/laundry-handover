@@ -125,7 +125,7 @@ export default function Home() {
                 <span className="big-num">{stats.ready}</span>
                 <span className="text-[var(--color-ink-3)] font-medium">{stats.ready === 1 ? t.order : t.orders} · {stats.readyItems} {stats.readyItems === 1 ? t.item : t.items}</span>
               </div>
-              <div className="mt-4 h-3.5 rounded-full bg-[repeating-linear-gradient(135deg,#e6eef5_0_6px,#f3f7fa_6px_12px)] overflow-hidden" aria-hidden="true">
+              <div className="mt-4 h-3.5 rounded-full bg-[repeating-linear-gradient(135deg,#e2eef2_0_6px,#f2f8f9_6px_12px)] overflow-hidden" aria-hidden="true">
                 <div className="h-full rounded-full accent-grad" style={{ width: `${Math.max(pct, stats.ready ? 8 : 0)}%` }} />
               </div>
             </button>

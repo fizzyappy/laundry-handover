@@ -28,7 +28,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!assets/|demo/|favicon).*)",
+      "source": "/((?!assets/|demo/|favicon|logo|icon-|apple-touch|manifest).*)",
       "destination": "/index.html"
     }
   ]

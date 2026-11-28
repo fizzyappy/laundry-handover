@@ -61,9 +61,7 @@ export default function Login() {
         <div className="flex justify-end"><LangToggle /></div>
 
         <div className="flex flex-col items-center text-center mt-8 mb-8">
-          <div className="accent-grad accent-glow w-24 h-24 rounded-full flex items-center justify-center border-4 border-white/70">
-            <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round"><path d="M7 7l3-3h4l3 3 3 3-2.5 2.5L17 11v9H7v-9l-1.5 1.5L3 10z" /></svg>
-          </div>
+          <img src="/logo.svg" alt="" width="104" height="104" className="w-[104px] h-[104px] drop-shadow-[0_10px_24px_rgba(13,173,210,.35)]" />
           <h1 className="text-[30px] font-extrabold mt-5 leading-tight">{t.appName}</h1>
           <p className="text-[var(--color-ink-2)] mt-1">{t.tagline}</p>
         </div>
@@ -81,7 +79,7 @@ export default function Login() {
         </div>
 
         <div className="flex items-center gap-3 my-6 text-sm text-[var(--color-ink-3)]">
-          <span className="h-px flex-1 bg-[#cfdeea]" />{t.or}<span className="h-px flex-1 bg-[#cfdeea]" />
+          <span className="h-px flex-1 bg-[#cfe3ea]" />{t.or}<span className="h-px flex-1 bg-[#cfe3ea]" />
         </div>
 
         <form

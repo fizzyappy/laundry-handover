@@ -189,7 +189,7 @@ export default function OrderDetail() {
               ...(o.issue_resolved_at ? [[t.resolved, o.issue_resolved_at]] : []),
             ].map(([label, at, extra]) => (
               <li key={label} className="flex items-center gap-3">
-                <span className={`w-3 h-3 rounded-full ${at ? 'accent-grad' : 'bg-[#d5e2ec]'}`} />
+                <span className={`w-3 h-3 rounded-full ${at ? 'accent-grad' : 'bg-[#d3e3e8]'}`} />
                 <span className={`flex-1 font-medium ${at ? '' : 'text-[var(--color-ink-3)]'}`}>{label}</span>
                 <span className="text-sm text-[var(--color-ink-3)]">{fmt(at, lang) ?? '—'}{extra ? ` · ${extra}` : ''}</span>
               </li>
@@ -217,7 +217,7 @@ export default function OrderDetail() {
 
       {/* Actions */}
       {o.status !== 'collected' && (
-        <div className="dock fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 bg-gradient-to-t from-[#eef4fa] via-[#eef4fa]/95 to-transparent">
+        <div className="dock fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 bg-gradient-to-t from-[#eef8fb] via-[#eef8fb]/95 to-transparent">
           <div className="mx-auto max-w-[480px] space-y-2">
             {o.status === 'received' && (
               <button type="button" className="btn btn-primary accent-grad accent-glow w-full min-h-[56px] text-[17px]" disabled={busy} onClick={() => act(() => markReady(o.id))}>
@@ -242,9 +242,9 @@ export default function OrderDetail() {
 
       {/* Hand-over sheet */}
       {handing && handed && o.status === 'collected' && (
-        <div className="fixed inset-0 z-30 bg-[#0f1d2b]/40 flex items-end" role="dialog" aria-modal="true" aria-label={t.handedOver}>
+        <div className="fixed inset-0 z-30 bg-[#033954]/40 flex items-end" role="dialog" aria-modal="true" aria-label={t.handedOver}>
           <div className="sheet-bg w-full max-w-[480px] mx-auto rounded-t-[30px] p-5 pb-[max(20px,env(safe-area-inset-bottom))] min-h-0">
-            <div className="w-10 h-1.5 rounded-full bg-[#c8d7e3] mx-auto mb-4" />
+            <div className="w-10 h-1.5 rounded-full bg-[#c3dbe3] mx-auto mb-4" />
             <h2 className="text-xl font-extrabold flex items-center gap-2"><span className="text-[var(--color-good)]"><Icon.check /></span> {t.handedOver}</h2>
             <p className="text-sm text-[var(--color-ink-3)] mt-1">{t.handedHint}</p>
             <div className="mt-3"><MessagePreview text={pickupText} demo={demoPhone} /></div>
@@ -257,9 +257,9 @@ export default function OrderDetail() {
         </div>
       )}
       {handing && !handed && (
-        <div className="fixed inset-0 z-30 bg-[#0f1d2b]/40 flex items-end" role="dialog" aria-modal="true" aria-label={t.pickup} onClick={() => setHanding(false)}>
+        <div className="fixed inset-0 z-30 bg-[#033954]/40 flex items-end" role="dialog" aria-modal="true" aria-label={t.pickup} onClick={() => setHanding(false)}>
           <div className="sheet-bg w-full max-w-[480px] mx-auto rounded-t-[30px] p-5 pb-[max(20px,env(safe-area-inset-bottom))] min-h-0" onClick={(e) => e.stopPropagation()}>
-            <div className="w-10 h-1.5 rounded-full bg-[#c8d7e3] mx-auto mb-4" />
+            <div className="w-10 h-1.5 rounded-full bg-[#c3dbe3] mx-auto mb-4" />
             <h2 className="text-xl font-extrabold">{t.pickup} · #{o.order_no}</h2>
             <img src={photos[0]?.url} alt={t.bundlePhoto} className="w-full h-40 object-cover rounded-[20px] mt-3" />
             <div className="glass rounded-[22px] p-4 mt-3 flex items-center justify-between">
@@ -271,7 +271,7 @@ export default function OrderDetail() {
               <div className="flex items-center justify-between">
                 <span className={`big-num ${returned !== count ? 'text-[var(--color-bad)]' : ''}`}>{returned}</span>
                 <div className="flex gap-2">
-                  <button type="button" className="w-12 h-12 rounded-full bg-white border border-[#d8e5f0] text-2xl font-bold" onClick={() => setReturned((r) => Math.max(0, r - 1))} aria-label="−">−</button>
+                  <button type="button" className="w-12 h-12 rounded-full bg-white border border-[#d3e7ee] text-2xl font-bold" onClick={() => setReturned((r) => Math.max(0, r - 1))} aria-label="−">−</button>
                   <button type="button" className="w-12 h-12 rounded-full accent-grad text-white text-2xl font-bold" onClick={() => setReturned((r) => r + 1)} aria-label="+">+</button>
                 </div>
               </div>

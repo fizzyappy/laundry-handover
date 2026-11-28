@@ -20,7 +20,7 @@ export const Icon = {
 }
 
 export const ITEM_EMOJI = { shirt: '👕', pant: '👖', saree: '🥻', bedsheet: '🛏️', other: '🧺' }
-export const ITEM_TINT = { shirt: '#e4f3fd', pant: '#e9ecfb', saree: '#fde9f2', bedsheet: '#e6f6ec', other: '#fdf3e2' }
+export const ITEM_TINT = { shirt: '#e1f5fb', pant: '#e9ecfb', saree: '#fde9f2', bedsheet: '#e6f6ec', other: '#fdf3e2' }
 
 export function LangToggle() {
   const { lang, setLang } = useLang()
@@ -82,7 +82,7 @@ export function BottomNav() {
   )
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 flex justify-center pb-[max(14px,env(safe-area-inset-bottom))] pointer-events-none">
-      <div className="glass pointer-events-auto flex items-center gap-2 rounded-full px-3 py-2" style={{ background: 'rgba(225,238,248,.82)' }}>
+      <div className="glass pointer-events-auto flex items-center gap-2 rounded-full px-3 py-2" style={{ background: 'rgba(225,242,247,.82)' }}>
         {item('/', t.home, Icon.home)}
         {item('/orders', t.orders, Icon.list)}
         <NavLink to="/new" aria-label={t.newOrder} className="accent-grad accent-glow w-16 h-16 -my-3 mx-1 rounded-full flex items-center justify-center text-white border-4 border-white/70">
@@ -107,7 +107,7 @@ export function OrderCard({ order, onClick, selected }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={selected ?? undefined} className={`glass w-full text-left rounded-[22px] p-4 flex items-center gap-4 active:scale-[0.99] transition ${selected ? 'ring-2 ring-[var(--color-accent)]' : ''}`}>
       {selected !== undefined && (
-        <span className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center border-2 ${selected ? 'accent-grad border-transparent text-white' : 'border-[#b9cfe0] bg-white'}`} aria-hidden="true">
+        <span className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center border-2 ${selected ? 'accent-grad border-transparent text-white' : 'border-[#b3d3de] bg-white'}`} aria-hidden="true">
           {selected && <Icon.check width="16" height="16" />}
         </span>
       )}
@@ -178,7 +178,7 @@ export function MessagePreview({ text, demo }) {
 export function PhotoZoom({ url, alt, onClose }) {
   if (!url) return null
   return (
-    <div className="fixed inset-0 z-40 bg-[#0f1d2b]/85 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={alt} onClick={onClose}>
+    <div className="fixed inset-0 z-40 bg-[#033954]/85 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={alt} onClick={onClose}>
       <img src={url} alt={alt} className="max-w-full max-h-[85dvh] rounded-[20px] object-contain bg-white" />
       <button type="button" className="absolute top-[max(16px,env(safe-area-inset-top))] right-4 w-11 h-11 rounded-full bg-white text-xl font-bold" aria-label="Close" onClick={onClose}>×</button>
     </div>
