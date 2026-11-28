@@ -61,7 +61,7 @@ export default function Login() {
         <div className="flex justify-end"><LangToggle /></div>
 
         <div className="flex flex-col items-center text-center mt-8 mb-8">
-          <img src="/logo.png" alt="" width="104" height="104" className="logo-pop w-[104px] h-[104px] drop-shadow-[0_10px_24px_rgba(13,173,210,.3)]" />
+          <img src="/logo.png" alt="" width="104" height="104" className="logo-pop w-[104px] h-[104px] drop-shadow-[0_4px_10px_rgba(13,173,210,.18)]" />
           <h1 className="text-[30px] font-extrabold mt-5 leading-tight">{t.appName}</h1>
           <p className="text-[var(--color-ink-2)] mt-1">{t.tagline}</p>
         </div>

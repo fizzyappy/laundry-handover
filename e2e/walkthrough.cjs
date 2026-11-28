@@ -28,7 +28,7 @@ function seed() {
     id: 'o' + tag, tag, status, expected_date: null, created_at: ago(d, 2), sent_at: ago(d, 2),
     ready_at: status !== 'received' ? ago(d - 1 < 0 ? 0 : d - 1) : null, collected_at: null, returned_count: null,
     mismatch: false, receipt_code: 'code' + tag, customer_ack: null, customer_ack_note: null, customer_ack_at: null,
-    order_no: 990 + tag, pickup_ack: null, pickup_ack_note: null, pickup_ack_at: null, issue_resolved_at: null,
+    order_no: tag - 10, pickup_ack: null, pickup_ack_note: null, pickup_ack_at: null, issue_resolved_at: null,
     customer_id: cust, items: [{ kind: 'shirt', qty: 3, damaged: 0 }, { kind: 'pant', qty: 2, damaged: 0 }],
     photos: [{ url: '/demo/bundle-1.svg', kind: 'bundle' }],
   })
@@ -192,7 +192,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   const wa1 = page.getByRole('link', { name: /Open WhatsApp/ })
   const href1 = await waHref(wa1)
   check(href1.startsWith('https://wa.me/919876543210?text='), 'Receipt WhatsApp goes to the customer number with +91', href1.slice(0, 40))
-  check(/Hi Meera, Hostel Laundry \(Demo\) received your clothes: order #1005, 5 items\. Expected ready: .+\. Check the photo and count here: http.+\/r\/code/.test(href1), 'Receipt message has name, order number, count, date and link', href1.split('text=')[1])
+  check(/Hi Meera, Hostel Laundry \(Demo\) received your clothes: order #5, 5 items\. Expected ready: .+\. Check the photo and count here: http.+\/r\/code/.test(href1), 'Receipt message has name, order number, count, date and link', href1.split('text=')[1])
   check(href1.includes(`Expected ready: ${pickLabel}.`), 'Receipt message carries the custom ready-by date', pickLabel)
   check(!/tag/i.test(href1.split('text=')[1]), 'Customer message does not mention the shelf tag')
   check(await page.getByText('Message that will be sent').isVisible(), 'Message preview is shown before opening WhatsApp')
@@ -200,7 +200,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   check(sms1 === 'sms:+919876543210?body=' + href1.split('text=')[1], 'SMS option sends the same receipt text to the same number', sms1.slice(0, 40))
   await page.getByRole('button', { name: 'Copy receipt link' }).click()
   check(await page.getByRole('button', { name: /Copied/ }).isVisible(), 'Copy link confirms it was copied')
-  check(await page.getByText('Write this number on the bundle').isVisible() && await page.getByText('#1005', { exact: true }).isVisible(), 'After saving, the launderer is told which number to write on the bundle')
+  check(await page.getByText('Write this number on the bundle').isVisible() && await page.getByText('#5', { exact: true }).isVisible(), 'After saving, the launderer is told which number to write on the bundle')
   const receiptLink = href1.match(/(http\S+\/r\/\S+)$/)[1]
   await shot('03-sent')
 
@@ -208,7 +208,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   const rp = await ctx.newPage()
   await rp.goto(receiptLink.replace(/^https?:\/\/[^/]+/, base))
   await rp.getByText('Laundry receipt from').waitFor()
-  check(await rp.getByText('#1005', { exact: true }).isVisible(), 'Receipt opens from the link and shows the order number')
+  check(await rp.getByText('#5', { exact: true }).isVisible(), 'Receipt opens from the link and shows the order number')
   check(!/\btag\b/i.test(await rp.locator('main').innerText()), 'Receipt does not show the shelf tag')
   check(await rp.getByText('1 already damaged').isVisible(), 'Receipt shows damage noted at drop-off')
   check(await rp.getByRole('button', { name: /^Bundle photo/ }).count() === 2, 'Receipt shows both bundle photos')
@@ -230,14 +230,14 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   await page.getByRole('button', { name: 'Done' }).click()
   await page.getByText('Locked record').waitFor()
   check(await page.getByText('Shirt × 3').isVisible() && await page.getByText('1 damaged').isVisible(), 'Order shows items and damage')
-  check(await page.getByRole('heading', { name: 'Order #1005' }).isVisible() || await page.getByText('Order #1005').first().isVisible(), 'Order screen is titled by its order number')
+  check(await page.getByRole('heading', { name: 'Order #5' }).isVisible() || await page.getByText('Order #5').first().isVisible(), 'Order screen is titled by its order number')
   check(!/\bTag\b/.test(await page.locator('body').innerText()), 'Launderer screens no longer show a tag')
   check(await page.getByText('Customer reported a problem').isVisible(), 'Launderer sees the open problem on the order')
   await page.getByRole('button', { name: 'Mark ready' }).click()
   const wa2 = page.getByRole('link', { name: /Send ready message/ })
   await wa2.waitFor()
   const href2 = await waHref(wa2)
-  check(href2 === 'https://wa.me/919876543210?text=Hi Meera, your clothes (order #1005, 5 items) are ready for pickup at Hostel Laundry (Demo).', 'Ready message is correct', href2)
+  check(href2 === 'https://wa.me/919876543210?text=Hi Meera, your clothes (order #5, 5 items) are ready for pickup at Hostel Laundry (Demo).', 'Ready message is correct', href2)
   check(await page.getByRole('link', { name: /Send as SMS/ }).count() === 1, 'Ready message can also go by SMS')
   await shot('04-ready')
   await page.getByRole('button', { name: 'Hand over' }).click()
@@ -249,7 +249,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   await page.getByRole('dialog', { name: 'Handed over' }).waitFor()
   const wa3 = page.getByRole('dialog').getByRole('link', { name: /Send pickup message/ })
   const href3 = await waHref(wa3)
-  check(/^https:\/\/wa\.me\/919876543210\?text=Hi Meera, you collected order #1005 from Hostel Laundry \(Demo\): 4 of 5 items handed back\. Got everything\? Please confirm here: http.+\/r\/code/.test(href3), 'After hand over, a pickup message asks the customer to confirm', href3)
+  check(/^https:\/\/wa\.me\/919876543210\?text=Hi Meera, you collected order #5 from Hostel Laundry \(Demo\): 4 of 5 items handed back\. Got everything\? Please confirm here: http.+\/r\/code/.test(href3), 'After hand over, a pickup message asks the customer to confirm', href3)
   await shot('05a-pickup-message')
   await page.getByRole('button', { name: 'Done' }).click()
   await page.getByRole('dialog').waitFor({ state: 'detached' })
@@ -284,7 +284,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
   // 6. Search by tag
   await page.goto(base + '/search')
-  await page.getByRole('searchbox').fill('#1003')
+  await page.getByRole('searchbox').fill('#3')
   await page.getByText('Rohan Gupta').waitFor()
   check((await page.getByRole('button').filter({ hasText: /Rohan Gupta/ }).count()) === 1, 'Search by order number finds exactly that order')
   await page.getByRole('searchbox').fill('999')
@@ -306,6 +306,14 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   await banner.waitFor({ timeout: 4000 }).catch(() => {})
   check(await banner.isVisible(), 'Home shows how many customer problems need an answer')
   await shot('01b-home-problem')
+  {
+    await page.waitForTimeout(600)
+    const xs = await page.evaluate(async () => { const el = document.querySelector('.nav-bubble'); const s = [Math.round(el.getBoundingClientRect().left)]; document.querySelector('a[href="/orders"]').click(); for (let i = 0; i < 10; i++) { await new Promise((r) => setTimeout(r, 50)); s.push(Math.round(document.querySelector('.nav-bubble').getBoundingClientRect().left)) } return s })
+    const mid = xs.slice(1, -1).some((x) => x > xs[0] && x < xs[xs.length - 1])
+    check(xs[xs.length - 1] > xs[0] && mid, 'Tab bubble slides smoothly to the new tab', xs.join(','))
+    await page.goto(base + '/')
+    await banner.waitFor({ timeout: 4000 }).catch(() => {})
+  }
   await banner.click()
   await page.getByText('Meera Iyer').waitFor()
   check(await page.getByText('Problem to answer').isVisible(), 'Problems filter lists the order with a badge')
@@ -318,7 +326,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   await resolveBtn.click()
   const wa4 = page.getByRole('link', { name: /Send update on WhatsApp/ })
   await wa4.waitFor()
-  check((await waHref(wa4)).startsWith('https://wa.me/919876543210?text=Hi Meera, about your order #1005 at Hostel Laundry (Demo): Found your pant on the drying line. Kept it aside for you. Details: http'), 'Answer goes to the customer on WhatsApp with the receipt link', await waHref(wa4))
+  check((await waHref(wa4)).startsWith('https://wa.me/919876543210?text=Hi Meera, about your order #5 at Hostel Laundry (Demo): Found your pant on the drying line. Kept it aside for you. Details: http'), 'Answer goes to the customer on WhatsApp with the receipt link', await waHref(wa4))
   check(await page.getByText('Customer reported a problem').count() === 0, 'Problem is closed once answered')
   await shot('09-resolved')
   await rp.reload()
@@ -328,7 +336,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
   // Search by order number
   await page.goto(base + '/search')
-  await page.getByRole('searchbox').fill('1005')
+  await page.getByRole('searchbox').fill("5")
   await page.getByText('Meera Iyer').waitFor()
   check(true, 'Search by order number finds the order')
 
